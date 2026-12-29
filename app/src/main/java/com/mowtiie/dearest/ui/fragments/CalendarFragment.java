@@ -3,6 +3,9 @@ package com.mowtiie.dearest.ui.fragments;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -10,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
@@ -61,6 +65,7 @@ public class CalendarFragment extends Fragment {
         InsetsUtil.limitContentWidth(binding.calendarPanel);
         InsetsUtil.limitContentWidth(binding.dayEntries);
         buildWeekdayHeader();
+        addTodayAction();
 
         binding.calendarGrid.setLayoutManager(new GridLayoutManager(requireContext(), 7));
         binding.calendarGrid.setNestedScrollingEnabled(false);
@@ -85,6 +90,28 @@ public class CalendarFragment extends Fragment {
             entryAdapter.submitList(list);
             binding.dayEmpty.setVisibility((list == null || list.isEmpty()) ? View.VISIBLE : View.GONE);
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        renderGrid();
+    }
+
+    private void addTodayAction() {
+        requireActivity().addMenuProvider(new MenuProvider() {
+            @Override
+            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+                inflater.inflate(R.menu.menu_calendar, menu);
+            }
+
+            @Override
+            public boolean onMenuItemSelected(@NonNull MenuItem item) {
+                if (item.getItemId() != R.id.action_today) return false;
+                viewModel.showToday();
+                return true;
+            }
+        }, getViewLifecycleOwner());
     }
 
     @Override

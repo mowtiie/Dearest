@@ -40,7 +40,7 @@ public class CalendarDayAdapter extends RecyclerView.Adapter<CalendarDayAdapter.
     }
 
     private final List<Day> days = new ArrayList<>();
-    private final LocalDate today = LocalDate.now();
+    private LocalDate today;
     private final OnDayClick listener;
     private LocalDate selected;
 
@@ -52,6 +52,8 @@ public class CalendarDayAdapter extends RecyclerView.Adapter<CalendarDayAdapter.
         this.days.clear();
         this.days.addAll(newDays);
         this.selected = selected;
+        // Asked again each time: the screen can stay open past midnight.
+        today = LocalDate.now();
         notifyDataSetChanged();
     }
 

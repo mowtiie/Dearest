@@ -211,6 +211,7 @@
     <string name="import_action">Restore</string>
 
     <!-- Calendar -->
+    <string name="calendar_today">Today</string>
     <string name="calendar_no_entries">No entries on this day</string>
     <string name="cd_prev_month">Previous month</string>
     <string name="cd_next_month">Next month</string>

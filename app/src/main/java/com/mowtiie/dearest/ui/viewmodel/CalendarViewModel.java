@@ -35,6 +35,10 @@ public class CalendarViewModel extends DearestViewModel {
         entriesForSelectedDate = Transformations.switchMap(selectedDate, date ->
                 repository().observeEntriesCreatedBetween(startOfDay(date), startOfDay(date.plusDays(1))));
 
+        showToday();
+    }
+
+    public void showToday() {
         LocalDate today = LocalDate.now();
         month.setValue(YearMonth.from(today));
         selectedDate.setValue(today);
