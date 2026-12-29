@@ -13,6 +13,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -46,6 +47,21 @@ public class NotebookViewModelTest {
         List<Notebook> all = t.observeOnce(vm.notebooks(), v -> v.size() == 2);
         assertEquals(id.get(), all.get(1).getId());
         assertEquals("Dreams", all.get(1).getName());
+    }
+
+    @Test
+    public void aNewOrderIsSavedTogether() {
+        t.observeOnce(vm.notebooks(), v -> !v.isEmpty());
+        TestRepository.runOnMain(() -> vm.createNotebook("Second", null));
+        List<Notebook> all = t.observeOnce(vm.notebooks(), v -> v.size() == 2);
+        List<Notebook> reversed = Arrays.asList(all.get(1), all.get(0));
+
+        TestRepository.runOnMain(() -> vm.saveOrder(reversed));
+
+        List<Notebook> saved = t.observeOnce(vm.notebooks(),
+                v -> v.get(0).getName().equals("Second"));
+        assertEquals(0, saved.get(0).getPosition());
+        assertEquals(1, saved.get(1).getPosition());
     }
 
     @Test

@@ -90,13 +90,15 @@ public class NotebookViewModel extends DearestViewModel {
     }
 
     public void saveOrder(List<Notebook> ordered) {
+        List<Notebook> moved = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
             Notebook nb = ordered.get(i);
             if (nb.getPosition() != i) {
-                repository().saveNotebook(
+                moved.add(
                         new Notebook(nb.getId(), nb.getName(), nb.getDescription(), i, nb.getCreatedAt()));
             }
         }
+        if (!moved.isEmpty()) repository().saveNotebooks(moved);
     }
 
     public void countEntries(String notebookId, Consumer<Integer> callback) {

@@ -336,6 +336,13 @@ public final class DearestRepository {
         });
     }
 
+    /** Saves several notebooks at once, such as after reordering them. */
+    public void saveNotebooks(List<Notebook> notebooks) {
+        inTransaction(null, NOTEBOOKS, d -> {
+            for (Notebook notebook : notebooks) notebookDao.update(d, notebook);
+        });
+    }
+
     public void deleteNotebook(String notebookId, String moveEntriesToId, OperationCallback cb) {
         inTransaction(cb, NOTEBOOKS | ENTRIES, d -> {
             int entryCount = entryDao.countByNotebook(d, notebookId);
