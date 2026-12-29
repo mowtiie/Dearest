@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.listitem.ListItemViewHolder;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Notebook;
 
@@ -55,6 +56,8 @@ public class NotebookAdapter extends RecyclerView.Adapter<NotebookAdapter.Notebo
         if (from < 0 || to < 0 || from >= items.size() || to >= items.size()) return;
         items.add(to, items.remove(from));
         notifyItemMoved(from, to);
+        // The rows between have new neighbors, which decides their corners.
+        notifyItemRangeChanged(Math.min(from, to), Math.abs(from - to) + 1, Boolean.TRUE);
     }
 
     @NonNull
@@ -68,13 +71,14 @@ public class NotebookAdapter extends RecyclerView.Adapter<NotebookAdapter.Notebo
     @Override
     @SuppressLint("ClickableViewAccessibility")
     public void onBindViewHolder(@NonNull NotebookViewHolder holder, int position) {
+        holder.bind(position, getItemCount());
         Notebook nb = items.get(position);
         holder.name.setText(nb.getName());
         String description = nb.getDescription();
         boolean hasDescription = description != null && !description.trim().isEmpty();
         holder.description.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
         if (hasDescription) holder.description.setText(description);
-        holder.itemView.setOnClickListener(v -> listener.onRename(nb));
+        holder.card.setOnClickListener(v -> listener.onRename(nb));
         holder.delete.setOnClickListener(v -> listener.onDelete(nb));
 
         holder.handle.setVisibility(reorderEnabled ? View.VISIBLE : View.GONE);
@@ -95,7 +99,8 @@ public class NotebookAdapter extends RecyclerView.Adapter<NotebookAdapter.Notebo
         return items.size();
     }
 
-    static class NotebookViewHolder extends RecyclerView.ViewHolder {
+    static class NotebookViewHolder extends ListItemViewHolder {
+        final View card;
         final ImageView handle;
         final TextView name;
         final TextView description;
@@ -103,6 +108,7 @@ public class NotebookAdapter extends RecyclerView.Adapter<NotebookAdapter.Notebo
 
         NotebookViewHolder(@NonNull View itemView) {
             super(itemView);
+            card = itemView.findViewById(R.id.item_card);
             handle = itemView.findViewById(R.id.drag_handle);
             name = itemView.findViewById(R.id.notebook_name);
             description = itemView.findViewById(R.id.notebook_description);

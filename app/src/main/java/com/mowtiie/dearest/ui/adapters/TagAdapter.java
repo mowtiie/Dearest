@@ -9,10 +9,12 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
-import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.listitem.ListItemViewHolder;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
+
+import java.util.List;
 
 public class TagAdapter extends ListAdapter<Tag, TagAdapter.TagViewHolder> {
 
@@ -46,22 +48,31 @@ public class TagAdapter extends ListAdapter<Tag, TagAdapter.TagViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull TagViewHolder holder, int position) {
-        holder.bind(getItem(position), listener);
+        holder.bind(position, getItemCount());
+        holder.show(getItem(position), listener);
     }
 
-    static class TagViewHolder extends RecyclerView.ViewHolder {
+    /** Rows that stay keep their old corners unless rebound when the list changes around them. */
+    @Override
+    public void onCurrentListChanged(@NonNull List<Tag> previous, @NonNull List<Tag> current) {
+        notifyItemRangeChanged(0, current.size(), Boolean.TRUE);
+    }
+
+    static class TagViewHolder extends ListItemViewHolder {
+        private final View card;
         private final TextView name;
         private final ImageButton delete;
 
         TagViewHolder(@NonNull View itemView) {
             super(itemView);
+            card = itemView.findViewById(R.id.item_card);
             name = itemView.findViewById(R.id.tag_name);
             delete = itemView.findViewById(R.id.delete_button);
         }
 
-        void bind(Tag tag, Listener listener) {
+        void show(Tag tag, Listener listener) {
             name.setText(tag.getName());
-            itemView.setOnClickListener(v -> listener.onRename(tag));
+            card.setOnClickListener(v -> listener.onRename(tag));
             delete.setOnClickListener(v -> listener.onDelete(tag));
         }
     }
