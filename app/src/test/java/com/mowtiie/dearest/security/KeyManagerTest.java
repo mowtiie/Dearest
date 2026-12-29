@@ -2,7 +2,12 @@ package com.mowtiie.dearest.security;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.content.Context;
+import android.content.SharedPreferences;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -11,16 +16,47 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
 @RunWith(RobolectricTestRunner.class)
 public class KeyManagerTest {
 
     private KeyManager keys;
+    private FakeDeviceKey deviceKey;
+    private SharedPreferences prefs;
 
     @Before
     public void setUp() {
-        keys = new KeyManager(ApplicationProvider.getApplicationContext());
+        prefs = ApplicationProvider.getApplicationContext()
+                .getSharedPreferences(KeyStorage.PREFS_NAME, Context.MODE_PRIVATE);
+        deviceKey = new FakeDeviceKey();
+        keys = new KeyManager(new KeyStorage(prefs), deviceKey);
+    }
+
+    /** Stands in for the Android Keystore, and can be made to fail the way it does. */
+    private static final class FakeDeviceKey implements DeviceKey {
+        byte[] key;
+        boolean wrapFails;
+        boolean unwrapFails;
+
+        @Override
+        public byte[] wrap(byte[] databaseKey) throws GeneralSecurityException {
+            if (wrapFails) throw new GeneralSecurityException("no Keystore");
+            key = CryptoPrimitives.randomBytes(32);
+            return CryptoPrimitives.aesGcmEncrypt(key, databaseKey);
+        }
+
+        @Override
+        public byte[] unwrap(byte[] wrapped) throws GeneralSecurityException {
+            if (unwrapFails || key == null) throw new GeneralSecurityException("no Keystore");
+            return CryptoPrimitives.aesGcmDecrypt(key, wrapped);
+        }
+
+        @Override
+        public void delete() {
+            key = null;
+        }
     }
 
     private static char[] pw(String s) {
@@ -184,5 +220,166 @@ public class KeyManagerTest {
         }
 
         assertArrayEquals(new char[again.length], again);
+    }
+
+    // ---- Without a passphrase -----------------------------------------------------------------
+
+    @Test
+    public void aJournalWithoutAPassphraseReopensWithTheSameKey() {
+        keys.setupWithoutPassphrase();
+        assertTrue(keys.isInitialized());
+        assertFalse(keys.hasPassphrase());
+        byte[] original = keys.getDatabaseKey();
+        keys.lock();
+
+        assertTrue(keys.unlockWithDeviceKey());
+
+        assertArrayEquals(original, keys.getDatabaseKey());
+    }
+
+    @Test
+    public void aFailingDeviceKeyChangesNothingAndCanBeRetried() {
+        keys.setupWithoutPassphrase();
+        byte[] original = keys.getDatabaseKey();
+        keys.lock();
+
+        deviceKey.unwrapFails = true;
+        assertFalse(keys.unlockWithDeviceKey());
+        assertFalse(keys.isUnlocked());
+        assertTrue(keys.isInitialized());
+
+        deviceKey.unwrapFails = false;
+        assertTrue(keys.unlockWithDeviceKey());
+        assertArrayEquals(original, keys.getDatabaseKey());
+    }
+
+    @Test(expected = KeyManagerException.class)
+    public void aLostDeviceKeyNeverLetsANewKeyReplaceTheJournal() {
+        keys.setupWithoutPassphrase();
+        keys.lock();
+        deviceKey.delete();
+        assertFalse(keys.unlockWithDeviceKey());
+
+        keys.setupWithoutPassphrase();
+    }
+
+    @Test
+    public void setupWithoutAWorkingDeviceKeyStoresNothing() {
+        deviceKey.wrapFails = true;
+        try {
+            keys.setupWithoutPassphrase();
+            fail("expected setup to fail");
+        } catch (KeyManagerException expected) {
+            // rejected
+        }
+        assertFalse(keys.isInitialized());
+        assertFalse(keys.isUnlocked());
+    }
+
+    @Test
+    public void settingAPassphraseKeepsTheKeyAndDropsTheDeviceKey() {
+        keys.setupWithoutPassphrase();
+        byte[] original = keys.getDatabaseKey();
+        char[] passphrase = pw("first passphrase");
+
+        keys.setPassphrase(passphrase);
+
+        assertArrayEquals(new char[passphrase.length], passphrase);
+        assertTrue(keys.hasPassphrase());
+        assertNull(deviceKey.key);
+        keys.lock();
+        assertTrue(keys.unlock(pw("first passphrase")));
+        assertArrayEquals(original, keys.getDatabaseKey());
+    }
+
+    @Test(expected = KeyManagerException.class)
+    public void theDeviceKeyCannotOpenAJournalWithAPassphrase() {
+        keys.setup(pw("first passphrase"));
+        keys.lock();
+        keys.unlockWithDeviceKey();
+    }
+
+    @Test
+    public void removingThePassphraseKeepsTheKey() {
+        keys.setup(pw("first passphrase"));
+        byte[] original = keys.getDatabaseKey();
+        char[] current = pw("first passphrase");
+
+        assertTrue(keys.removePassphrase(current));
+
+        assertArrayEquals(new char[current.length], current);
+        assertFalse(keys.hasPassphrase());
+        keys.lock();
+        assertTrue(keys.unlockWithDeviceKey());
+        assertArrayEquals(original, keys.getDatabaseKey());
+    }
+
+    @Test
+    public void aWrongPassphraseCannotRemoveIt() {
+        keys.setup(pw("first passphrase"));
+
+        assertFalse(keys.removePassphrase(pw("bad guess")));
+
+        assertTrue(keys.hasPassphrase());
+        keys.lock();
+        assertTrue(keys.unlock(pw("first passphrase")));
+    }
+
+    @Test
+    public void thePassphraseStaysIfTheDeviceKeyFails() {
+        keys.setup(pw("first passphrase"));
+        deviceKey.unwrapFails = true;
+        char[] current = pw("first passphrase");
+
+        try {
+            keys.removePassphrase(current);
+            fail("expected removal to fail");
+        } catch (KeyManagerException expected) {
+            // rejected
+        }
+
+        assertArrayEquals(new char[current.length], current);
+        assertTrue(keys.hasPassphrase());
+        keys.lock();
+        assertTrue(keys.unlock(pw("first passphrase")));
+    }
+
+    @Test
+    public void aFailedWriteKeepsTheOldVault() {
+        keys.setupWithoutPassphrase();
+        byte[] original = keys.getDatabaseKey();
+        KeyManager failing = new KeyManager(new KeyStorage(new UncommittablePrefs(prefs)), deviceKey);
+        assertTrue(failing.unlockWithDeviceKey());
+
+        try {
+            failing.setPassphrase(pw("first passphrase"));
+            fail("expected the write to fail");
+        } catch (KeyManagerException expected) {
+            // rejected
+        }
+
+        assertFalse(keys.hasPassphrase());
+        keys.lock();
+        assertTrue(keys.unlockWithDeviceKey());
+        assertArrayEquals(original, keys.getDatabaseKey());
+    }
+
+    /** A 1.0 journal is a passphrase wrap under the same names, with no device key. */
+    @Test
+    public void aVaultFromVersionOneStillUnlocks() {
+        byte[] salt = CryptoPrimitives.randomBytes(16);
+        byte[] databaseKey = CryptoPrimitives.randomBytes(32);
+        byte[] kek = CryptoPrimitives.deriveKek(pw("first passphrase"), salt, 600_000);
+        prefs.edit()
+                .putString("kdf_salt", CryptoPrimitives.toBase64(salt))
+                .putInt("kdf_iterations", 600_000)
+                .putString("wrapped_dek",
+                        CryptoPrimitives.toBase64(CryptoPrimitives.aesGcmEncrypt(kek, databaseKey)))
+                .commit();
+
+        assertTrue(keys.isInitialized());
+        assertTrue(keys.hasPassphrase());
+        assertTrue(keys.unlock(pw("first passphrase")));
+        assertArrayEquals(databaseKey, keys.getDatabaseKey());
     }
 }
