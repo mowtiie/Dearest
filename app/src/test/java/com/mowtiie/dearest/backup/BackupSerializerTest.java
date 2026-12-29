@@ -3,12 +3,14 @@ package com.mowtiie.dearest.backup;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.data.model.Tag;
 
+import org.json.JSONException;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -88,6 +90,23 @@ public class BackupSerializerTest {
         assertFalse(back.includesTags);
         assertEquals(1, back.entries.size());
         assertTrue(back.tags.isEmpty());
+    }
+
+    @Test
+    public void filesThatAreNotOurExportsAreRejected() {
+        String[] bad = {
+                "not json",
+                "{}",
+                "{\"format\":\"other\",\"version\":2,\"notebooks\":[],\"entries\":[]}",
+                "{\"format\":\"dearest\",\"notebooks\":[],\"entries\":[]}",
+                "{\"format\":\"dearest\",\"version\":3,\"notebooks\":[],\"entries\":[]}",
+                "{\"format\":\"dearest\",\"version\":2,\"entries\":[]}",
+                "{\"format\":\"dearest\",\"version\":2,\"notebooks\":[]}",
+                "{\"format\":\"dearest\",\"version\":2,\"notebooks\":[{}],\"entries\":[]}",
+        };
+        for (String json : bad) {
+            assertThrows(json, JSONException.class, () -> BackupSerializer.fromJson(json));
+        }
     }
 
     @Test

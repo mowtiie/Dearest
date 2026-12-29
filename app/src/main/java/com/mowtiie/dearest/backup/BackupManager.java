@@ -27,6 +27,13 @@ public final class BackupManager {
 
     public enum Format { JSON, CSV, TEXT }
 
+    /** What a file chosen for import turned out to be. */
+    public enum FileKind { ENCRYPTED, PLAIN, UNKNOWN }
+
+    public interface KindCallback {
+        void onResult(FileKind kind);
+    }
+
     public interface Callback {
         void onComplete(boolean success, @Nullable String message);
     }
@@ -98,6 +105,44 @@ public final class BackupManager {
         });
     }
 
+    public void inspect(Uri source, KindCallback cb) {
+        io.execute(() -> {
+            FileKind kind = FileKind.UNKNOWN;
+            try {
+                String content = readAll(source);
+                if (BackupCrypto.isEnvelope(content)) {
+                    kind = FileKind.ENCRYPTED;
+                } else {
+                    BackupSerializer.fromJson(content);
+                    kind = FileKind.PLAIN;
+                }
+            } catch (Exception e) {
+                // Unreadable, too large or not ours: all the same to the person choosing it.
+            }
+            FileKind result = kind;
+            main.post(() -> cb.onResult(result));
+        });
+    }
+
+    public void importPlain(Uri source, boolean replaceAll, Callback cb) {
+        io.execute(() -> {
+            try {
+                apply(BackupSerializer.fromJson(readAll(source)), replaceAll, cb);
+            } catch (Exception e) {
+                done(cb, false, appContext.getString(R.string.import_not_an_export));
+            }
+        });
+    }
+
+    /** A journal needs a notebook to write in, so nothing may replace it with none. */
+    private void apply(BackupData data, boolean replaceAll, Callback cb) {
+        if (replaceAll && data.notebooks.isEmpty()) {
+            done(cb, false, appContext.getString(R.string.import_not_an_export));
+            return;
+        }
+        repository.importAll(data, replaceAll, cb::onComplete);
+    }
+
     public void importEncrypted(Uri source, char[] password, boolean replaceAll, Callback cb) {
         io.execute(() -> {
             try {
@@ -105,7 +150,7 @@ public final class BackupManager {
                 byte[] json = BackupCrypto.decrypt(envelope, password);
                 BackupData data = BackupSerializer.fromJson(
                         new String(json, StandardCharsets.UTF_8));
-                repository.importAll(data, replaceAll, cb::onComplete);
+                apply(data, replaceAll, cb);
             } catch (Exception e) {
                 done(cb, false, appContext.getString(R.string.backup_import_failed));
             } finally {

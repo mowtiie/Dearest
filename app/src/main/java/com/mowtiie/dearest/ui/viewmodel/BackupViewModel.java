@@ -18,8 +18,8 @@ import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 
 /**
- * Runs exports. The file picker sends the app to the background, so it can auto-lock before the
- * user has chosen a file; the export then waits here and runs once the journal is unlocked.
+ * Runs exports and imports. The file picker sends the app to the background, so it can auto-lock
+ * before the user has chosen a file; the work then waits here and runs once the journal is unlocked.
  */
 public class BackupViewModel extends DearestViewModel {
 
@@ -30,7 +30,7 @@ public class BackupViewModel extends DearestViewModel {
     private final MutableLiveData<String> message = new MutableLiveData<>();
 
     private char[] password;
-    private Runnable waitingExport;
+    private Runnable waiting;
 
     public BackupViewModel(@NonNull Application application) {
         this(application, DearestApp.from(application).backupManager(),
@@ -84,25 +84,45 @@ public class BackupViewModel extends DearestViewModel {
                 (ok, error) -> finish(ok, error, R.string.export_saved)));
     }
 
-    /** Starts the export that was waiting for the journal to be unlocked, if any. */
-    public void onUnlocked() {
-        if (waitingExport == null) return;
-        Runnable export = waitingExport;
-        waitingExport = null;
-        start(export);
+    /**
+     * @param filePassword the password of an encrypted backup, which this takes ownership of, or
+     *                     null for a plain export.
+     */
+    public void importFile(@NonNull Uri source, @Nullable char[] filePassword, boolean replaceAll) {
+        wipePassword();
+        password = filePassword;
+        boolean encrypted = filePassword != null;
+        runWhenUnlocked(() -> {
+            BackupManager.Callback done = (ok, error) -> finish(ok, error, R.string.backup_restored);
+            if (encrypted) {
+                char[] handedOver = password;
+                password = null;
+                backupManager.importEncrypted(source, handedOver, replaceAll, done);
+            } else {
+                backupManager.importPlain(source, replaceAll, done);
+            }
+        });
     }
 
-    private void runWhenUnlocked(Runnable export) {
+    /** Starts what was waiting for the journal to be unlocked, if any. */
+    public void onUnlocked() {
+        if (waiting == null) return;
+        Runnable work = waiting;
+        waiting = null;
+        start(work);
+    }
+
+    private void runWhenUnlocked(Runnable work) {
         if (locked.getAsBoolean()) {
-            waitingExport = export;
+            waiting = work;
         } else {
-            start(export);
+            start(work);
         }
     }
 
-    private void start(Runnable export) {
+    private void start(Runnable work) {
         busy.setValue(true);
-        export.run();
+        work.run();
     }
 
     private void finish(boolean ok, @Nullable String error, int successRes) {
@@ -119,7 +139,7 @@ public class BackupViewModel extends DearestViewModel {
     @Override
     protected void onCleared() {
         // A password still waiting for the picker or the unlock must not outlive the screen.
-        waitingExport = null;
+        waiting = null;
         wipePassword();
         super.onCleared();
     }

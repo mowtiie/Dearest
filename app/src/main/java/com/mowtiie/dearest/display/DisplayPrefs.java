@@ -10,8 +10,8 @@ public class DisplayPrefs {
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_CONTRAST = "contrast";
     private static final String KEY_DYNAMIC_COLOR = "dynamic_color";
-    private static final String KEY_PRIVACY_SCREEN = "privacy_screen";
-    private static final String KEY_ALLOW_SCREENSHOTS = "allow_screenshots";
+    private static final String KEY_PRIVACY_SCREEN = "screen_protection";
+    private static final String KEY_ALLOW_SCREENSHOTS_1_0 = "allow_screenshots";
 
     private static final String KEY_PASSPHRASE_CARD_DISMISSED = "passphrase_card_dismissed";
 
@@ -54,8 +54,13 @@ public class DisplayPrefs {
         prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply();
     }
 
+    /**
+     * Whether the journal is kept out of screenshots, recordings and the app switcher. Until it is
+     * chosen here, it follows the "Allow screenshots" switch of 1.0: off only for those who had
+     * allowed them.
+     */
     public boolean isPrivacyScreenEnabled() {
-        return prefs.getBoolean(KEY_PRIVACY_SCREEN, true);
+        return prefs.getBoolean(KEY_PRIVACY_SCREEN, !prefs.getBoolean(KEY_ALLOW_SCREENSHOTS_1_0, false));
     }
 
     public void setPrivacyScreenEnabled(boolean enabled) {
@@ -68,13 +73,5 @@ public class DisplayPrefs {
 
     public void dismissPassphraseCard() {
         prefs.edit().putBoolean(KEY_PASSPHRASE_CARD_DISMISSED, true).apply();
-    }
-
-    public boolean isScreenshotsAllowed() {
-        return prefs.getBoolean(KEY_ALLOW_SCREENSHOTS, false);
-    }
-
-    public void setScreenshotsAllowed(boolean allowed) {
-        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, allowed).apply();
     }
 }

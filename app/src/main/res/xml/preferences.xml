@@ -80,14 +80,6 @@
             app:summary="@string/settings_privacy_screen_summary"
             app:widgetLayout="@layout/view_preference_switch"
             app:persistent="false" />
-
-        <SwitchPreferenceCompat
-            app:key="pref_allow_screenshots"
-            app:title="@string/settings_allow_screenshots"
-            app:summary="@string/settings_allow_screenshots_summary"
-            app:widgetLayout="@layout/view_preference_switch"
-            app:iconSpaceReserved="false"
-            app:persistent="false" />
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -110,14 +102,20 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/settings_cat_data"
+        app:title="@string/settings_cat_backup"
         app:iconSpaceReserved="false">
 
         <Preference
-            app:key="pref_backup_export"
+            app:key="pref_import"
             app:iconSpaceReserved="false"
-            app:title="@string/settings_backup_export"
-            app:summary="@string/settings_backup_export_summary" />
+            app:title="@string/settings_import"
+            app:summary="@string/settings_import_summary" />
+
+        <Preference
+            app:key="pref_export"
+            app:iconSpaceReserved="false"
+            app:title="@string/settings_export"
+            app:summary="@string/settings_export_summary" />
     </PreferenceCategory>
 
     <PreferenceCategory

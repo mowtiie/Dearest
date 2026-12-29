@@ -10,7 +10,7 @@ import com.mowtiie.dearest.DearestApp;
 
 /**
  * Keeps a window out of screenshots, screen recordings and the recents thumbnail unless the user
- * allowed screenshots. Every window needs it: dialogs and sheets do not inherit the flag from
+ * turned the privacy screen off. Every window needs it: dialogs and sheets do not inherit the flag from
  * the activity behind them.
  */
 public final class SecureWindow {
@@ -19,7 +19,7 @@ public final class SecureWindow {
 
     public static void apply(Context context, @Nullable Window window) {
         if (window == null) return;
-        if (DearestApp.from(context).displayPrefs().isScreenshotsAllowed()) {
+        if (!DearestApp.from(context).displayPrefs().isPrivacyScreenEnabled()) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         } else {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE,

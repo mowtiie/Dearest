@@ -38,6 +38,15 @@ public final class BackupCrypto {
         }
     }
 
+    /** Whether a file claims to be an encrypted backup, so a password should be asked for. */
+    public static boolean isEnvelope(String content) {
+        try {
+            return FORMAT.equals(new JSONObject(content).optString("format"));
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
     public static byte[] decrypt(String envelope, char[] password) throws GeneralSecurityException {
         byte[] key = null;
         try {

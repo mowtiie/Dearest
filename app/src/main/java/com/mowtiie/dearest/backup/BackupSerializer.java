@@ -82,10 +82,15 @@ public final class BackupSerializer {
 
     public static BackupData fromJson(String json) throws JSONException {
         JSONObject root = new JSONObject(json);
+        // The file is untrusted, and importing can replace the whole journal with what it says.
+        int version = root.optInt("version", 0);
+        if (!"dearest".equals(root.optString("format")) || version < 1 || version > VERSION) {
+            throw new JSONException("Not a Dearest export this version can read");
+        }
 
         List<Notebook> notebooks = new ArrayList<>();
-        JSONArray na = root.optJSONArray("notebooks");
-        if (na != null) {
+        JSONArray na = root.getJSONArray("notebooks");
+        {
             for (int i = 0; i < na.length(); i++) {
                 JSONObject o = na.getJSONObject(i);
                 notebooks.add(new Notebook(
@@ -111,8 +116,8 @@ public final class BackupSerializer {
 
         Map<String, Set<String>> entryTagIds = new HashMap<>();
         List<Entry> entries = new ArrayList<>();
-        JSONArray ea = root.optJSONArray("entries");
-        if (ea != null) {
+        JSONArray ea = root.getJSONArray("entries");
+        {
             for (int i = 0; i < ea.length(); i++) {
                 JSONObject o = ea.getJSONObject(i);
                 entries.add(new Entry(

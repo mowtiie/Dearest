@@ -24,6 +24,9 @@ import androidx.navigation.ui.NavigationUI;
 import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.crash.CrashReporter;
+import androidx.lifecycle.ViewModelProvider;
+import com.mowtiie.dearest.ui.viewmodel.BackupViewModel;
+import com.mowtiie.dearest.ui.LoadingDialog;
 import com.mowtiie.dearest.data.model.DeletedEntry;
 import com.mowtiie.dearest.data.repository.DearestRepository;
 import com.mowtiie.dearest.databinding.ActivityMainBinding;
@@ -39,6 +42,8 @@ public class MainActivity extends DearestActivity {
     private NavController navController;
     private AppBarConfiguration appBarConfiguration;
     private boolean crashDialogShown;
+    private BackupViewModel backupViewModel;
+    private LoadingDialog loadingDialog;
     private Snackbar undoBar;
     /** The place picked in the drawer, opened once the drawer is out of the way. */
     private MenuItem pendingPlace;
@@ -92,8 +97,10 @@ public class MainActivity extends DearestActivity {
 
         DearestApp.from(this).repository().deletedEntry().observe(this, this::showUndoDelete);
 
+        observeBackups();
         DearestApp.from(this).lockState().observe(this, locked -> {
             updateLockNow();
+            if (Boolean.FALSE.equals(locked)) backupViewModel.onUnlocked();
             if (Boolean.FALSE.equals(locked) && !crashDialogShown) {
                 crashDialogShown = true;
                 CrashReporter.showDialogIfPending(this, saveCrashLauncher);
@@ -226,8 +233,24 @@ public class MainActivity extends DearestActivity {
         bar.show();
     }
 
+    /** Import and export are started in Settings but can finish anywhere in the app. */
+    private void observeBackups() {
+        backupViewModel = new ViewModelProvider(this).get(BackupViewModel.class);
+        loadingDialog = new LoadingDialog(this);
+        backupViewModel.busy().observe(this, busy -> {
+            if (Boolean.TRUE.equals(busy)) loadingDialog.show();
+            else loadingDialog.dismiss();
+        });
+        backupViewModel.message().observe(this, message -> {
+            if (message == null) return;
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            backupViewModel.messageShown();
+        });
+    }
+
     @Override
     protected void onDestroy() {
+        loadingDialog.dismiss();
         undoBar = null;
         super.onDestroy();
     }

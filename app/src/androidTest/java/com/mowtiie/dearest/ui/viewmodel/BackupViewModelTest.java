@@ -120,6 +120,47 @@ public class BackupViewModelTest {
         assertArrayEquals(new char[password.length], password);
     }
 
+    @Test
+    public void aPlainExportImportedWhileLockedIsAppliedAfterUnlocking() throws Exception {
+        write("{\"format\":\"dearest\",\"version\":2,"
+                + "\"notebooks\":[{\"id\":\"nb-in\",\"name\":\"Imported\"}],\"tags\":[],"
+                + "\"entries\":[{\"id\":\"e-in\",\"notebookId\":\"nb-in\",\"title\":\"hi\",\"body\":\"b\"}]}");
+        t.lock();
+        TestRepository.runOnMain(() -> viewModel.importFile(Uri.fromFile(target), null, false));
+        TestRepository.settle();
+
+        t.open();
+        assertEquals(t.context.getString(R.string.backup_restored), unlockAndAwaitMessage());
+        assertEquals("hi", t.getEntry("e-in").getTitle());
+        assertEquals("title", t.getEntry("e-1").getTitle());
+    }
+
+    @Test
+    public void aFileThatWouldLeaveNoNotebookChangesNothing() throws Exception {
+        write("{\"format\":\"dearest\",\"version\":2,\"notebooks\":[],\"entries\":[]}");
+
+        TestRepository.runOnMain(() -> viewModel.importFile(Uri.fromFile(target), null, true));
+
+        assertEquals(t.context.getString(R.string.import_not_an_export), awaitMessage());
+        assertEquals("title", t.getEntry("e-1").getTitle());
+    }
+
+    @Test
+    public void anEntryWithoutItsNotebookRollsBackAReplacingImport() throws Exception {
+        write("{\"format\":\"dearest\",\"version\":2,"
+                + "\"notebooks\":[{\"id\":\"nb-in\",\"name\":\"Imported\"}],"
+                + "\"entries\":[{\"id\":\"e-in\",\"notebookId\":\"missing\"}]}");
+
+        TestRepository.runOnMain(() -> viewModel.importFile(Uri.fromFile(target), null, true));
+
+        awaitMessage();
+        assertEquals("title", t.getEntry("e-1").getTitle());
+    }
+
+    private void write(String content) throws Exception {
+        Files.write(target.toPath(), content.getBytes(StandardCharsets.UTF_8));
+    }
+
     private String unlockAndAwaitMessage() {
         TestRepository.runOnMain(viewModel::onUnlocked);
         return awaitMessage();

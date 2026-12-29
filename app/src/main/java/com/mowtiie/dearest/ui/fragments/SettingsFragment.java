@@ -30,8 +30,8 @@ import com.mowtiie.dearest.display.DisplayPrefs;
 import com.mowtiie.dearest.notification.ReminderPrefs;
 import com.mowtiie.dearest.notification.ReminderScheduler;
 import com.mowtiie.dearest.security.BiometricGate;
-import com.mowtiie.dearest.ui.activities.BackupActivity;
 import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
+import com.mowtiie.dearest.ui.activities.LicenseActivity;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.google.android.material.color.DynamicColors;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
@@ -49,6 +49,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private ReminderPrefs reminderPrefs;
     private DisplayPrefs displayPrefs;
     private int versionTapCount;
+    private final BackupFlow backupFlow = new BackupFlow(this);
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -74,9 +75,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         wireLockTimeout(app);
         wireBiometric(app);
         wirePrivacyScreen();
-        wireAllowScreenshots();
         wirePassphrase();
-        wireBackupExport();
+        wireBackup();
         wireDailyReminder();
         wireVersion();
         wireAboutLinks();
@@ -131,16 +131,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         privacyScreen.setChecked(displayPrefs.isPrivacyScreenEnabled());
         privacyScreen.setOnPreferenceChangeListener((pref, newValue) -> {
             displayPrefs.setPrivacyScreenEnabled((Boolean) newValue);
-            return true;
-        });
-    }
-
-    private void wireAllowScreenshots() {
-        SwitchPreferenceCompat allowScreenshots = findPreference("pref_allow_screenshots");
-        if (allowScreenshots == null) return;
-        allowScreenshots.setChecked(displayPrefs.isScreenshotsAllowed());
-        allowScreenshots.setOnPreferenceChangeListener((pref, newValue) -> {
-            displayPrefs.setScreenshotsAllowed((Boolean) newValue);
+            // The window takes the change when it is made again.
             requireActivity().recreate();
             return true;
         });
@@ -262,14 +253,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (p != null) p.setVisible(visible);
     }
 
-    private void wireBackupExport() {
-        Preference p = findPreference("pref_backup_export");
-        if (p != null) {
-            p.setOnPreferenceClickListener(pref -> {
-                startActivity(new Intent(requireContext(), BackupActivity.class));
-                return true;
-            });
-        }
+    private void wireBackup() {
+        onClick("pref_import", backupFlow::startImport);
+        onClick("pref_export", backupFlow::startExport);
+    }
+
+    private void onClick(String key, Runnable action) {
+        Preference p = findPreference(key);
+        if (p == null) return;
+        p.setOnPreferenceClickListener(pref -> {
+            action.run();
+            return true;
+        });
     }
 
     private void wireDailyReminder() {
@@ -391,13 +386,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void wireAboutLinks() {
-        Preference license = findPreference("pref_license");
-        if (license != null) {
-            license.setOnPreferenceClickListener(p -> {
-                showLicenseDialog();
-                return true;
-            });
-        }
+        onClick("pref_license",
+                () -> startActivity(new Intent(requireContext(), LicenseActivity.class)));
 
         wireExternalLink("pref_source_code", R.string.url_source_code);
         wireExternalLink("pref_support", R.string.url_support);
@@ -418,30 +408,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (ActivityNotFoundException e) {
             toast(R.string.link_open_failed);
-        }
-    }
-
-    private void showLicenseDialog() {
-        new SecureDialogBuilder(requireContext())
-                .setTitle(R.string.settings_license)
-                .setMessage(readLicenseAsset())
-                .setPositiveButton(R.string.action_close, null)
-                .show();
-    }
-
-    private String readLicenseAsset() {
-        try (java.io.InputStream is = requireContext().getAssets().open("license.txt");
-             java.io.BufferedReader reader = new java.io.BufferedReader(
-                     new java.io.InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8))) {
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-            return sb.toString();
-        } catch (java.io.IOException e) {
-            Log.e(TAG, "Failed to read license.txt from assets", e);
-            return getString(R.string.license_read_error);
         }
     }
 

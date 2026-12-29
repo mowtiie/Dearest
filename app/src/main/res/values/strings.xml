@@ -92,12 +92,12 @@
     <string name="settings_change_passphrase">Change passphrase</string>
     <string name="settings_change_passphrase_summary">Update the passphrase that protects your journal</string>
     <string name="settings_privacy_screen">Privacy screen</string>
-    <string name="settings_privacy_screen_summary">Cover your journal the instant you switch away, before the app-switcher animation plays</string>
-    <string name="settings_allow_screenshots">Allow screenshots</string>
-    <string name="settings_allow_screenshots_summary">Off by default. Turning this on also shows your journal in the recent-apps preview — only enable it if you understand the risk.</string>
-    <string name="settings_cat_data">Data</string>
-    <string name="settings_backup_export">Back up &amp; export</string>
-    <string name="settings_backup_export_summary">Create an encrypted backup, or export your entries as text, CSV, or JSON</string>
+    <string name="settings_privacy_screen_summary">Keeps your journal out of screenshots, screen recordings and the recent apps preview</string>
+    <string name="settings_cat_backup">Backup and restore</string>
+    <string name="settings_import">Import</string>
+    <string name="settings_import_summary">Restore an encrypted backup, or a plain JSON export</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_export_summary">Save an encrypted backup, or a plain file</string>
     <string name="settings_cat_about">About</string>
     <string name="settings_version">Version</string>
     <string name="settings_license">License</string>
@@ -179,14 +179,9 @@
 
     <!-- Backup / export -->
     <string name="backup_import_failed">Wrong password, or the file isn\'t a valid backup.</string>
-    <string name="backup_title">Backup &amp; export</string>
-    <string name="backup_section_backup">Back up your journal</string>
-    <string name="backup_section_export">Export your entries</string>
-    <string name="backup_create">Create encrypted backup</string>
-    <string name="backup_create_summary">Recommended — protected with a password you choose. Store it anywhere, even a synced cloud folder; it stays encrypted.</string>
-    <string name="backup_restore">Restore from backup</string>
-    <string name="backup_export_plain">Export as a plain file</string>
-    <string name="backup_export_plain_summary">Unencrypted — readable by any app or person who opens it. Choose text, CSV, or JSON.</string>
+    <string name="export_encrypted">Encrypted backup</string>
+    <string name="export_plain">Plain file, not encrypted</string>
+    <string name="import_not_an_export">This isn\'t a Dearest backup or JSON export. Nothing was changed.</string>
     <string name="backup_format_text">Plain text</string>
     <string name="backup_choose_format">Choose an export format</string>
     <string name="backup_password_title">Choose a password for this backup</string>
