@@ -82,6 +82,27 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         wireAboutLinks();
     }
 
+    /** Shows the choices in the app's own dialog, which is themed and secured like the rest. */
+    @Override
+    public void onDisplayPreferenceDialog(@NonNull Preference preference) {
+        if (!(preference instanceof ListPreference)) {
+            super.onDisplayPreferenceDialog(preference);
+            return;
+        }
+        ListPreference list = (ListPreference) preference;
+        new SecureDialogBuilder(requireContext())
+                .setTitle(list.getDialogTitle())
+                .setSingleChoiceItems(list.getEntries(), list.findIndexOfValue(list.getValue()),
+                        (dialog, which) -> {
+                            // Closed first: applying a theme recreates the screen.
+                            dialog.dismiss();
+                            String value = list.getEntryValues()[which].toString();
+                            if (list.callChangeListener(value)) list.setValue(value);
+                        })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
