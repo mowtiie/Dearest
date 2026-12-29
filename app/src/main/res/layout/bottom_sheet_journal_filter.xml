@@ -30,7 +30,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/filter_notebook_label"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
@@ -39,7 +39,8 @@
                 android:id="@+id/filter_notebook_chips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="0dp"
                 app:selectionRequired="true"
                 app:singleLine="false"
                 app:singleSelection="true" />
@@ -48,7 +49,7 @@
                 android:id="@+id/filter_tags_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/filter_tags_label"
                 android:textAppearance="?attr/textAppearanceLabelLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
@@ -57,17 +58,18 @@
                 android:id="@+id/filter_tag_chips"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                app:chipSpacingHorizontal="8dp"
+                app:chipSpacingVertical="0dp"
                 app:singleLine="false" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/filter_clear_button"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginTop="24dp"
-                android:text="@string/filter_clear" />
+                android:layout_marginTop="16dp"
+                android:text="@string/filter_clear"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

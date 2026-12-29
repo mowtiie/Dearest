@@ -52,6 +52,8 @@ public class JournalFilterBottomSheet extends BottomSheetDialogFragment {
 
         viewModel.notebooks().observe(getViewLifecycleOwner(), this::bindNotebookChips);
         viewModel.tags().observe(getViewLifecycleOwner(), this::bindTagChips);
+        viewModel.selectedNotebookId().observe(getViewLifecycleOwner(), id -> updateClearButton());
+        viewModel.selectedTagIds().observe(getViewLifecycleOwner(), ids -> updateClearButton());
 
         binding.filterClearButton.setOnClickListener(v -> {
             viewModel.selectNotebook(null);
@@ -65,6 +67,14 @@ public class JournalFilterBottomSheet extends BottomSheetDialogFragment {
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    /** Only worth offering while there is something to clear. */
+    private void updateClearButton() {
+        Set<String> tagIds = viewModel.selectedTagIds().getValue();
+        boolean filtered = viewModel.selectedNotebookId().getValue() != null
+                || (tagIds != null && !tagIds.isEmpty());
+        binding.filterClearButton.setVisibility(filtered ? View.VISIBLE : View.GONE);
     }
 
     private void bindNotebookChips(@Nullable List<Notebook> notebooks) {
