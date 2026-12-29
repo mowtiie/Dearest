@@ -5,5 +5,5 @@
         android:id="@+id/action_today"
         android:title="@string/calendar_today"
         android:icon="@drawable/ic_today"
-        app:showAsAction="always" />
+        app:showAsAction="ifRoom" />
 </menu>
