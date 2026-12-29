@@ -16,6 +16,8 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -109,6 +111,9 @@ public class EntryEditorFragment extends Fragment {
         binding.editorToolbar.setTitle(viewModel.isNew() ? R.string.editor_title_new : R.string.editor_title_edit);
         updateMenu();
 
+        // A new entry is there to be written in.
+        if (viewModel.isNew() && savedInstanceState == null) showKeyboard(binding.editorBody);
+
         viewModel.entry().observe(getViewLifecycleOwner(), entry -> {
             if (shouldPopulate && entry != null) {
                 binding.editorTitle.setText(entry.getTitle());
@@ -157,6 +162,16 @@ public class EntryEditorFragment extends Fragment {
         Fragment parent = getParentFragment();
         if (parent instanceof Host) return (Host) parent;
         return requireActivity() instanceof Host ? (Host) requireActivity() : null;
+    }
+
+    private void showKeyboard(View field) {
+        field.requestFocus();
+        // Asked for once the window can take it.
+        field.post(() -> {
+            if (getActivity() == null) return;
+            WindowCompat.getInsetsController(requireActivity().getWindow(), field)
+                    .show(WindowInsetsCompat.Type.ime());
+        });
     }
 
     @Override
