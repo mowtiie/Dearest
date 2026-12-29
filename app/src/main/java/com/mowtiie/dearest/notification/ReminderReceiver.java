@@ -24,8 +24,12 @@ public class ReminderReceiver extends BroadcastReceiver {
     }
 
     private void showNotification(Context context) {
-        Intent openApp = new Intent(context, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        // The same intent a launcher sends, which brings the app forward as it was, open editor
+        // and all. One that differs, even by naming the package, stacks a new screen on top.
+        Intent openApp = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClass(context, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent contentIntent = PendingIntent.getActivity(context, 0, openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
