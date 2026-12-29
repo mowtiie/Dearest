@@ -167,7 +167,7 @@ public final class KeyManager {
 
     public byte[] getDatabaseKey() {
         if (dek == null) {
-            throw new KeyManagerException("Locked — unlock before requesting the key");
+            throw new KeyManagerException("Locked. Unlock before requesting the key");
         }
         return dek.clone();
     }
