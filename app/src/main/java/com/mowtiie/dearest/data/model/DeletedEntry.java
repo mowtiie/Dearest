@@ -23,6 +23,7 @@ public final class DeletedEntry {
 
     /** How much of the undo window is left; zero or less once it has passed. */
     public long remainingMs() {
-        return UNDO_WINDOW_MS - (SystemClock.elapsedRealtime() - deletedAt);
+        // Capped because some emulators read the clock a millisecond earlier on another thread.
+        return Math.min(UNDO_WINDOW_MS, UNDO_WINDOW_MS - (SystemClock.elapsedRealtime() - deletedAt));
     }
 }
