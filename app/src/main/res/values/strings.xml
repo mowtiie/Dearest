@@ -270,6 +270,8 @@
     <!-- The device key failed -->
     <string name="cannot_open_heading">Can\'t open your journal</string>
     <string name="cannot_open_message">This device\'s key for your journal isn\'t working. Try again, and restart your phone if it keeps happening. Starting over erases the journal on this device, after which you can restore a backup.</string>
+    <string name="cannot_open_database_message">Dearest couldn\'t open the journal file. Nothing has been deleted. Try again, and restart your phone if it keeps happening.</string>
+    <string name="cannot_open_database_message_start_over">Dearest couldn\'t open the journal file. Nothing has been deleted. Try again, and restart your phone if it keeps happening. Starting over erases the journal on this device, after which you can restore a backup.</string>
     <string name="cannot_open_retry">Try again</string>
     <string name="cannot_open_start_over">Start over</string>
     <string name="start_over_title">Erase this journal?</string>

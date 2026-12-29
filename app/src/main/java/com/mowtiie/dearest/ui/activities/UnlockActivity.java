@@ -59,12 +59,15 @@ public class UnlockActivity extends DearestActivity {
         viewModel.error().observe(this, this::showError);
         viewModel.lockoutRemainingMs().observe(this, this::applyLockout);
 
-        // Without a passphrase, this screen only appears when the device key failed.
-        cannotOpen = !DearestApp.from(this).keyManager().hasPassphrase();
+        // Without a passphrase, this screen only appears when the journal could not be opened.
+        cannotOpen = !DearestApp.from(this).keyManager().hasPassphrase()
+                || DearestApp.from(this).databaseFailed();
 
         DearestApp.from(this).lockState().observe(this, locked -> {
             if (Boolean.FALSE.equals(locked)) {
                 finish();
+            } else if (!cannotOpen && DearestApp.from(this).databaseFailed()) {
+                recreate();
             } else {
                 setCannotOpenButtons(true);
             }
@@ -89,7 +92,14 @@ public class UnlockActivity extends DearestActivity {
         binding.cannotOpenMessage.setVisibility(View.VISIBLE);
         binding.passphraseLayout.setVisibility(View.GONE);
         binding.primaryButton.setText(R.string.cannot_open_retry);
-        binding.startOverButton.setVisibility(View.VISIBLE);
+        // Erasing is not offered to a journal behind a passphrase.
+        boolean passphrase = DearestApp.from(this).keyManager().hasPassphrase();
+        binding.startOverButton.setVisibility(passphrase ? View.GONE : View.VISIBLE);
+        if (DearestApp.from(this).databaseFailed()) {
+            binding.cannotOpenMessage.setText(passphrase
+                    ? R.string.cannot_open_database_message
+                    : R.string.cannot_open_database_message_start_over);
+        }
     }
 
     private void setCannotOpenButtons(boolean enabled) {
@@ -214,6 +224,8 @@ public class UnlockActivity extends DearestActivity {
         if (cannotOpen) {
             setCannotOpenButtons(false);
             DearestApp.from(this).retryOpening();
+            // Back to the passphrase field, which is the way to try again.
+            if (DearestApp.from(this).keyManager().hasPassphrase()) recreate();
             return;
         }
         binding.passphraseLayout.setError(null);

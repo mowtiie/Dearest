@@ -105,14 +105,31 @@ public final class DearestRepository {
     }
 
     public void open() {
+        open(null);
+    }
+
+    /**
+     * Opens the database on the background thread.
+     *
+     * @param onOpened told on the main thread whether the journal is open, or null. A file that
+     *                 cannot be opened is left as it is.
+     */
+    public void open(ResultCallback<Boolean> onOpened) {
         io.execute(() -> {
-            if (db != null || !unlocked.getAsBoolean()) return;
-            byte[] key = databaseKey.get();
-            dbHelper = dbName == null
-                    ? new DearestDatabase(appContext, key)
-                    : new DearestDatabase(appContext, dbName, key);
-            db = dbHelper.getWritableDatabase();
-            invalidate(ALL);
+            if (db == null && unlocked.getAsBoolean()) {
+                try {
+                    byte[] key = databaseKey.get();
+                    dbHelper = dbName == null
+                            ? new DearestDatabase(appContext, key)
+                            : new DearestDatabase(appContext, dbName, key);
+                    db = dbHelper.getWritableDatabase();
+                    invalidate(ALL);
+                } catch (RuntimeException cannotOpen) {
+                    dbHelper = null;
+                }
+            }
+            boolean open = db != null;
+            if (onOpened != null) mainHandler.post(() -> onOpened.onResult(open));
         });
     }
 

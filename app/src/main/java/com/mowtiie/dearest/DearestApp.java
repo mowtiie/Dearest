@@ -48,6 +48,7 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
     private final ExecutorService keyExecutor = Executors.newSingleThreadExecutor();
     private boolean opening;
     private boolean openFailed;
+    private boolean databaseFailed;
 
     private KeyManager keyManager;
     private DearestRepository repository;
@@ -140,8 +141,20 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
 
     public void onUnlocked() {
         mainHandler.removeCallbacks(lockRunnable);
-        repository.open();
-        locked.setValue(false);
+        repository.open(open -> {
+            // Locked again while the database was opening.
+            if (!keyManager.isUnlocked()) return;
+            databaseFailed = !open;
+            openFailed = !open;
+            if (!open) keyManager.lock();
+            // On failure this says "still locked" again, so the screen in front shows the problem.
+            locked.setValue(!open);
+        });
+    }
+
+    /** Whether the key was right but the journal file could not be opened. */
+    public boolean databaseFailed() {
+        return databaseFailed;
     }
 
     /**
@@ -157,7 +170,9 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
     /** Tries again after the device key failed to open the journal. */
     public void retryOpening() {
         openFailed = false;
-        openWithoutPassphrase();
+        databaseFailed = false;
+        // With a passphrase there is nothing to try until it is entered again.
+        if (!keyManager.hasPassphrase()) openWithoutPassphrase();
     }
 
     /** Erases a journal whose device key no longer works, and begins an empty one. */
