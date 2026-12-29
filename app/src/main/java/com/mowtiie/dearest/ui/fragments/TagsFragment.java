@@ -14,9 +14,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
-import com.mowtiie.dearest.databinding.DialogEditNameBinding;
 import com.mowtiie.dearest.databinding.FragmentTagsBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
+import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
 import com.mowtiie.dearest.ui.adapters.TagAdapter;
 import com.mowtiie.dearest.ui.viewmodel.TagViewModel;
@@ -58,38 +58,21 @@ public class TagsFragment extends Fragment implements TagAdapter.Listener {
     }
 
     private void showAddTagDialog() {
-        DialogEditNameBinding dialogBinding = DialogEditNameBinding.inflate(getLayoutInflater());
-
-        new SecureDialogBuilder(requireContext())
-                .setTitle(R.string.add_tag_title)
-                .setView(dialogBinding.getRoot())
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.action_save, (d, w) ->
-                        viewModel.createTag(dialogBinding.nameInput.getText().toString(), (ok, error) -> {
-                            if (!ok && error != null) {
-                                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
-                            }
-                        }))
-                .show();
+        NameDialogs.tag(requireContext(), R.string.add_tag_title, null,
+                name -> viewModel.createTag(name, this::showError));
     }
 
     @Override
     public void onRename(Tag tag) {
-        DialogEditNameBinding dialogBinding = DialogEditNameBinding.inflate(getLayoutInflater());
-        dialogBinding.nameInput.setText(tag.getName());
-        dialogBinding.nameInput.setSelection(dialogBinding.nameInput.getText().length());
+        NameDialogs.tag(requireContext(), R.string.rename_tag_title, tag.getName(),
+                name -> viewModel.renameTag(tag, name, this::showError));
+    }
 
-        new SecureDialogBuilder(requireContext())
-                .setTitle(R.string.rename_tag_title)
-                .setView(dialogBinding.getRoot())
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.action_save, (d, w) ->
-                        viewModel.renameTag(tag, dialogBinding.nameInput.getText().toString(), (ok, error) -> {
-                            if (!ok && error != null) {
-                                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
-                            }
-                        }))
-                .show();
+    private void showError(boolean success, @Nullable String error) {
+        // The answer comes from the database thread's queue and can outlive the screen.
+        if (!success && error != null && getContext() != null) {
+            Toast.makeText(getContext(), error, Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

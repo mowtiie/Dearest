@@ -22,8 +22,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.ui.InsetsUtil;
+import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.data.model.Notebook;
-import com.mowtiie.dearest.databinding.DialogEditNotebookBinding;
 import com.mowtiie.dearest.databinding.FragmentNotebooksBinding;
 import com.mowtiie.dearest.ui.adapters.NotebookAdapter;
 import com.mowtiie.dearest.ui.viewmodel.NotebookViewModel;
@@ -63,7 +63,7 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
         touchHelper.attachToRecyclerView(binding.notebooksList);
 
         binding.fabAddNotebook.setOnClickListener(v ->
-                showNotebookDialog(R.string.add_notebook_title, null, null,
+                NameDialogs.notebook(requireContext(), R.string.add_notebook_title, null, null,
                         (name, description) -> viewModel.createNotebook(name, description)));
 
         viewModel.notebooks().observe(getViewLifecycleOwner(), notebooks -> {
@@ -132,7 +132,8 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
 
     @Override
     public void onRename(Notebook notebook) {
-        showNotebookDialog(R.string.rename_notebook_title, notebook.getName(), notebook.getDescription(),
+        NameDialogs.notebook(requireContext(), R.string.rename_notebook_title,
+                notebook.getName(), notebook.getDescription(),
                 (name, description) -> viewModel.updateNotebook(notebook, name, description));
     }
 
@@ -155,31 +156,6 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
     @Override
     public void onStartDrag(RecyclerView.ViewHolder holder) {
         touchHelper.startDrag(holder);
-    }
-
-    private interface NotebookDialogCallback {
-        void onSave(String name, @Nullable String description);
-    }
-
-    private void showNotebookDialog(int titleRes, @Nullable String prefillName,
-                                    @Nullable String prefillDescription,
-                                    NotebookDialogCallback callback) {
-        DialogEditNotebookBinding dialogBinding = DialogEditNotebookBinding.inflate(getLayoutInflater());
-        if (prefillName != null) {
-            dialogBinding.nameInput.setText(prefillName);
-            dialogBinding.nameInput.setSelection(dialogBinding.nameInput.getText().length());
-        }
-        if (prefillDescription != null) {
-            dialogBinding.descriptionInput.setText(prefillDescription);
-        }
-        new SecureDialogBuilder(requireContext())
-                .setTitle(titleRes)
-                .setView(dialogBinding.getRoot())
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.action_save, (d, w) -> callback.onSave(
-                        dialogBinding.nameInput.getText().toString(),
-                        dialogBinding.descriptionInput.getText().toString()))
-                .show();
     }
 
     private void confirmDeleteEmpty(Notebook notebook) {

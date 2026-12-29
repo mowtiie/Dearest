@@ -9,6 +9,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,7 +26,9 @@ import java.util.List;
 import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Entry;
+import com.mowtiie.dearest.ui.FabMenu;
 import com.mowtiie.dearest.ui.InsetsUtil;
+import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.databinding.FragmentJournalBinding;
 import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.EntryEditorActivity;
@@ -33,6 +36,8 @@ import com.mowtiie.dearest.ui.adapters.EntryAdapter;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.mowtiie.dearest.ui.viewmodel.JournalViewModel;
 import com.mowtiie.dearest.ui.viewmodel.JournalViewModel.Sort;
+import com.mowtiie.dearest.ui.viewmodel.NotebookViewModel;
+import com.mowtiie.dearest.ui.viewmodel.TagViewModel;
 
 public class JournalFragment extends Fragment implements EntryEditorFragment.Host {
 
@@ -61,8 +66,7 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         adapter = new EntryAdapter(entry -> openEntry(entry.getId(), null));
         binding.entriesList.setAdapter(adapter);
 
-        binding.fabNewEntry.setOnClickListener(v ->
-                openEntry(null, viewModel.notebookForNewEntry()));
+        setupFabMenu();
 
         viewModel.entries().observe(getViewLifecycleOwner(), entries -> {
             adapter.submitList(entries);
@@ -83,6 +87,36 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         super.onResume();
         // The passphrase may have been set or removed on another screen.
         updatePassphraseCard();
+    }
+
+    private void setupFabMenu() {
+        NotebookViewModel notebooks = new ViewModelProvider(this).get(NotebookViewModel.class);
+        TagViewModel tags = new ViewModelProvider(this).get(TagViewModel.class);
+        // A new notebook goes after the last one, so the list has to be loaded to place it.
+        notebooks.notebooks().observe(getViewLifecycleOwner(), list -> { });
+
+        FabMenu menu = new FabMenu(binding.fabMenu.fabNewEntry,
+                binding.fabMenu.fabMenuScrim, binding.fabMenu.fabMenuItems,
+                binding.journalContent, requireActivity().getOnBackPressedDispatcher(),
+                getViewLifecycleOwner());
+        menu.setAction(binding.fabMenu.fabMenuEntry,
+                () -> openEntry(null, viewModel.notebookForNewEntry()));
+        menu.setAction(binding.fabMenu.fabMenuNotebook, () -> NameDialogs.notebook(requireContext(),
+                R.string.add_notebook_title, null, null, (name, description) -> {
+                    if (name.trim().isEmpty()) return;
+                    notebooks.createNotebook(name, description);
+                    toast(getString(R.string.notebook_created));
+                }));
+        menu.setAction(binding.fabMenu.fabMenuTag, () -> NameDialogs.tag(requireContext(),
+                R.string.add_tag_title, null, name -> tags.createTag(name, (success, error) -> {
+                    if (success) toast(getString(R.string.tag_created));
+                    else if (error != null) toast(error);
+                })));
+    }
+
+    private void toast(String message) {
+        if (getContext() == null) return;
+        Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
     }
 
     private void setupPassphraseCard() {

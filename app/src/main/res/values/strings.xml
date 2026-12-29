@@ -47,7 +47,13 @@
     <string name="journal_empty_title">No entries yet</string>
     <string name="journal_empty_subtitle">Tap + to write your first entry.</string>
     <string name="journal_select_entry">Select an entry to read it, or tap + to write a new one.</string>
-    <string name="cd_new_entry">New entry</string>
+    <string name="cd_fab_menu_open">New entry, notebook or tag</string>
+    <string name="cd_fab_menu_close">Close menu</string>
+    <string name="fab_menu_entry">Entry</string>
+    <string name="fab_menu_notebook">Notebook</string>
+    <string name="fab_menu_tag">Tag</string>
+    <string name="notebook_created">Notebook created</string>
+    <string name="tag_created">Tag created</string>
     <string name="cd_navigate_up">Navigate up</string>
 
     <!-- Search -->
@@ -150,7 +156,8 @@
     <string name="add_notebook_title">New notebook</string>
     <string name="rename_notebook_title">Rename notebook</string>
     <string name="notebook_name_hint">Notebook name</string>
-    <string name="notebook_description_hint">Description (optional)</string>
+    <string name="notebook_description_hint">Description</string>
+    <string name="notebook_description_helper">This field is optional</string>
     <string name="action_save">Save</string>
     <string name="delete_notebook_title">Delete notebook?</string>
     <string name="delete_notebook_message">It\'s empty, so nothing will be lost.</string>

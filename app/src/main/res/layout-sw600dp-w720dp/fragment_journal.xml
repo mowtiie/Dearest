@@ -10,6 +10,7 @@
         android:layout_height="match_parent">
 
         <LinearLayout
+            android:id="@+id/journal_content"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
@@ -70,14 +71,9 @@
             </FrameLayout>
         </LinearLayout>
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/fab_new_entry"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="16dp"
-            android:contentDescription="@string/cd_new_entry"
-            app:srcCompat="@drawable/ic_add" />
+        <include
+            android:id="@+id/fab_menu"
+            layout="@layout/view_fab_menu" />
     </FrameLayout>
 
     <View
