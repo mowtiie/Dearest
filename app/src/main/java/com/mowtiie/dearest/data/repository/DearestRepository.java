@@ -181,13 +181,15 @@ public final class DearestRepository {
         read(0, d -> entryDao.countByNotebook(d, notebookId), callback);
     }
 
-    /** Everything, with full entry bodies, for backup and export. */
+    /**
+     * Everything, with full entry bodies, for backup and export. The callback gets null while the
+     * journal is locked, so a locked journal can never be exported as an empty one.
+     */
     public void loadAll(ResultCallback<BackupData> callback) {
         io.execute(() -> {
             SQLiteDatabase d = db;
             BackupData data = (d == null)
-                    ? new BackupData(Collections.emptyList(), Collections.emptyList(),
-                            Collections.emptyList(), Collections.emptyMap())
+                    ? null
                     : new BackupData(notebookDao.getAll(d), entryDao.getAllFull(d),
                             tagDao.getAll(d), tagDao.getAllEntryTagLinks(d));
             mainHandler.post(() -> callback.onResult(data));

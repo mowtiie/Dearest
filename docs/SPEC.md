@@ -78,6 +78,7 @@ A new journal starts with one notebook. The last notebook cannot be deleted from
 - **Restore** either replaces everything or merges by id. When merging, the entry edited last wins, and tags with the same name are joined.
 - Backup files are treated as untrusted: at most 64 MB, with limits on the iteration count, salt and payload checked before any key is derived.
 - **Plain export** to JSON, CSV or text is unencrypted and warns first.
+- If the app locks while the user is choosing where to save, the export waits and runs after the next unlock. A backup password stays in memory until then and is wiped if the screen is closed. A locked journal is never exported.
 
 ## Navigation
 

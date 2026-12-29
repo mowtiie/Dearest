@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- If the app locked while you were choosing where to save, a backup or export was saved empty and reported as successful. It now waits for you to unlock, then saves.
 - New entries were silently discarded when no notebook was selected.
 - The unlock screen now covers whichever screen is open when the app locks.
 

@@ -9,6 +9,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
@@ -19,6 +20,7 @@ import com.mowtiie.dearest.databinding.DialogBackupPasswordBinding;
 import com.mowtiie.dearest.databinding.DialogImportBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.ui.LoadingDialog;
+import com.mowtiie.dearest.ui.viewmodel.BackupViewModel;
 import com.mowtiie.dearest.ui.viewmodel.UnlockViewModel;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
 
@@ -30,28 +32,28 @@ public class BackupActivity extends DearestActivity {
     private ActivityBackupBinding binding;
     private BackupManager backupManager;
     private LoadingDialog loadingDialog;
-    private char[] pendingBackupPassword;
+    private BackupViewModel viewModel;
     private Uri pendingImportUri;
 
     private final ActivityResultLauncher<String> createEncrypted =
             registerForActivityResult(
                     new ActivityResultContracts.CreateDocument("application/octet-stream"),
-                    this::onEncryptedTarget);
+                    uri -> viewModel.saveBackup(uri));
 
     private final ActivityResultLauncher<String> createJson =
             registerForActivityResult(
                     new ActivityResultContracts.CreateDocument("application/json"),
-                    uri -> onPlainTarget(uri, Format.JSON));
+                    uri -> viewModel.savePlain(uri, Format.JSON));
 
     private final ActivityResultLauncher<String> createCsv =
             registerForActivityResult(
                     new ActivityResultContracts.CreateDocument("text/csv"),
-                    uri -> onPlainTarget(uri, Format.CSV));
+                    uri -> viewModel.savePlain(uri, Format.CSV));
 
     private final ActivityResultLauncher<String> createText =
             registerForActivityResult(
                     new ActivityResultContracts.CreateDocument("text/plain"),
-                    uri -> onPlainTarget(uri, Format.TEXT));
+                    uri -> viewModel.savePlain(uri, Format.TEXT));
 
     private final ActivityResultLauncher<String[]> openBackup =
             registerForActivityResult(
@@ -73,6 +75,20 @@ public class BackupActivity extends DearestActivity {
 
         backupManager = DearestApp.from(this).backupManager();
         loadingDialog = new LoadingDialog(this);
+
+        viewModel = new ViewModelProvider(this).get(BackupViewModel.class);
+        viewModel.busy().observe(this, busy -> {
+            if (Boolean.TRUE.equals(busy)) loadingDialog.show();
+            else loadingDialog.dismiss();
+        });
+        viewModel.message().observe(this, message -> {
+            if (message == null) return;
+            toast(message);
+            viewModel.messageShown();
+        });
+        DearestApp.from(this).lockState().observe(this, locked -> {
+            if (Boolean.FALSE.equals(locked)) viewModel.onUnlocked();
+        });
 
         binding.btnCreateBackup.setOnClickListener(v -> promptBackupPassword());
         binding.btnRestore.setOnClickListener(v -> openBackup.launch(new String[]{"*/*"}));
@@ -108,31 +124,12 @@ public class BackupActivity extends DearestActivity {
                 return;
             }
             wipe(c);
-            pendingBackupPassword = p;
+            viewModel.setPassword(p);
             dialog.dismiss();
             createEncrypted.launch(fileName("dearest-backup", "dearest"));
         }));
 
         dialog.show();
-    }
-
-    private void onEncryptedTarget(@Nullable Uri uri) {
-        char[] password = pendingBackupPassword;
-        pendingBackupPassword = null;
-        if (uri == null) {
-            wipe(password);
-            return;
-        }
-        if (password == null) {
-            // This screen was recreated while the picker was open, so the password is gone.
-            toast(getString(R.string.error_generic));
-            return;
-        }
-        loadingDialog.show();
-        backupManager.exportEncrypted(uri, password, (ok, msg) -> {
-            loadingDialog.dismiss();
-            toast(ok ? getString(R.string.backup_saved) : orError(msg));
-        });
     }
 
     private void warnThenExportPlain() {
@@ -156,15 +153,6 @@ public class BackupActivity extends DearestActivity {
                     }
                 })
                 .show();
-    }
-
-    private void onPlainTarget(@Nullable Uri uri, Format format) {
-        if (uri == null) return;
-        loadingDialog.show();
-        backupManager.exportPlain(uri, format, (ok, msg) -> {
-            loadingDialog.dismiss();
-            toast(ok ? getString(R.string.export_saved) : orError(msg));
-        });
     }
 
     private void onImportSource(@Nullable Uri uri) {
@@ -212,9 +200,6 @@ public class BackupActivity extends DearestActivity {
 
     @Override
     protected void onDestroy() {
-        // A password still waiting for the file picker must not outlive this screen.
-        wipe(pendingBackupPassword);
-        pendingBackupPassword = null;
         loadingDialog.dismiss();
         super.onDestroy();
     }

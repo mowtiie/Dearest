@@ -120,6 +120,10 @@ public final class TestRepository implements AutoCloseable {
 
     /** Runs an async call that reports through a callback and waits for the callback. */
     public <T> T blocking(java.util.function.Consumer<Setter<T>> call) {
+        return blocking(TIMEOUT_MS, call);
+    }
+
+    public <T> T blocking(long timeoutMs, java.util.function.Consumer<Setter<T>> call) {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<T> out = new AtomicReference<>();
         Setter<T> setter = value -> {
@@ -128,7 +132,7 @@ public final class TestRepository implements AutoCloseable {
         };
         call.accept(setter);
         try {
-            if (!latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+            if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
                 throw new AssertionError("Callback never arrived");
             }
         } catch (InterruptedException e) {

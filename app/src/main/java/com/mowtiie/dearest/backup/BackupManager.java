@@ -42,7 +42,7 @@ public final class BackupManager {
     }
 
     public void exportEncrypted(Uri target, char[] password, Callback cb) {
-        repository.loadAll(data -> io.execute(() -> {
+        loadUnlocked(cb, () -> Arrays.fill(password, '\0'), data -> io.execute(() -> {
             boolean ok = false;
             String message = null;
             try (OutputStream os = appContext.getContentResolver().openOutputStream(target)) {
@@ -63,7 +63,7 @@ public final class BackupManager {
     }
 
     public void exportPlain(Uri target, Format format, Callback cb) {
-        repository.loadAll(data -> io.execute(() -> {
+        loadUnlocked(cb, () -> {}, data -> io.execute(() -> {
             boolean ok = false;
             String message = null;
             try (OutputStream os = appContext.getContentResolver().openOutputStream(target)) {
@@ -80,6 +80,22 @@ public final class BackupManager {
             }
             done(cb, ok, message);
         }));
+    }
+
+    /**
+     * Hands over the journal, or fails without touching the target file when it is locked. The app
+     * can auto-lock while the user is still choosing where to save.
+     */
+    private void loadUnlocked(Callback cb, Runnable onLocked,
+                              DearestRepository.ResultCallback<BackupData> export) {
+        repository.loadAll(data -> {
+            if (data == null) {
+                onLocked.run();
+                cb.onComplete(false, appContext.getString(R.string.error_vault_locked));
+                return;
+            }
+            export.onResult(data);
+        });
     }
 
     public void importEncrypted(Uri source, char[] password, boolean replaceAll, Callback cb) {
