@@ -9,7 +9,6 @@ appcompat = "1.7.1"
 lifecycleProcess = "2.9.0"
 material = "1.14.0"
 activity = "1.13.0"
-constraintlayout = "2.2.1"
 sqlcipherAndroid = "4.16.0"
 sqlite = "2.6.2"
 navigation = "2.9.8"
@@ -26,7 +25,6 @@ appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "a
 lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycleProcess" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 # SQLCipher's classes reference androidx.sqlite types but only declare it at runtime, so compile needs it.
 sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }

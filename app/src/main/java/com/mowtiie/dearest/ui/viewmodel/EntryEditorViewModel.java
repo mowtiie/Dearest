@@ -249,20 +249,6 @@ public class EntryEditorViewModel extends DearestViewModel {
         error.setValue(null);
     }
 
-    public boolean hasUnsavedChanges(String title, String body) {
-        String t = normalize(title);
-        String b = normalize(body);
-        List<String> tags = tagNames.getValue();
-        if (isNew()) {
-            return !t.isEmpty() || !b.isEmpty() || (tags != null && !tags.isEmpty());
-        }
-        if (original == null) return false;
-        return !equal(original.getTitle(), t)
-                || !equal(original.getBody(), b)
-                || !equal(original.getNotebookId(), notebookId.getValue())
-                || !sameTags(originalTagNames, tags);
-    }
-
     private static String normalize(@Nullable String s) {
         return s == null ? "" : s.trim();
     }

@@ -40,7 +40,6 @@ public class JournalViewModel extends DearestViewModel {
     private final LiveData<Boolean> journalEmpty;
     private final LiveData<Map<String, Set<String>>> entryTagLinks;
     private final LiveData<List<Entry>> notebookEntries;
-    private final LiveData<Notebook> selectedNotebook;
     private final MediatorLiveData<List<Entry>> entries = new MediatorLiveData<>();
     private final MediatorLiveData<Boolean> filtering = new MediatorLiveData<>();
     private final Runnable applyQuery = this::commitQuery;
@@ -64,9 +63,6 @@ public class JournalViewModel extends DearestViewModel {
         LiveData<List<Entry>> allEntries = repository().observeAllEntries();
         notebookEntries = Transformations.switchMap(query, q ->
                 q.isEmpty() ? allEntries : repository().observeSearch(q));
-
-        selectedNotebook = Transformations.switchMap(selectedNotebookId, id ->
-                Transformations.map(notebooks, list -> findById(list, id)));
 
         // notebooks() is a switchMap, so it only holds a value while something observes it. Keep it
         // active so notebookForNewEntry() can fall back to the first notebook.
@@ -97,7 +93,6 @@ public class JournalViewModel extends DearestViewModel {
     public LiveData<Boolean>                   journalEmpty()       { return journalEmpty; }
     /** True while a search, notebook or tag filter is narrowing the list. */
     public LiveData<Boolean>                   filtering()          { return filtering; }
-    public LiveData<Notebook>                  selectedNotebook()   { return selectedNotebook; }
     public LiveData<String>                    selectedNotebookId() { return selectedNotebookId; }
     public LiveData<Set<String>>               selectedTagIds()     { return selectedTagIds; }
     public LiveData<Sort>                      sort()               { return sort; }

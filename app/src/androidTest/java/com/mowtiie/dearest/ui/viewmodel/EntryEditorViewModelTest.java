@@ -1,7 +1,6 @@
 package com.mowtiie.dearest.ui.viewmodel;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -341,7 +340,7 @@ public class EntryEditorViewModelTest {
         assertNull(t.repository.deletedEntry().getValue());
     }
 
-    // ---- Tags and unsaved changes ------------------------------------------------------------
+    // ---- Tags --------------------------------------------------------------------------------
 
     @Test
     public void tagsAreTrimmedAndDeduplicatedIgnoringCase() {
@@ -360,28 +359,5 @@ public class EntryEditorViewModelTest {
         onMain(() -> vm.removeTag("MOOD"));
 
         assertEquals(Collections.singletonList("Work"), vm.tagNames().getValue());
-    }
-
-    @Test
-    public void unsavedChangesAreDetectedForNewEntries() {
-        openNew();
-        assertFalse(vm.hasUnsavedChanges("", ""));
-        assertTrue(vm.hasUnsavedChanges("x", ""));
-
-        onMain(() -> vm.addTag("t"));
-        assertTrue(vm.hasUnsavedChanges("", ""));
-    }
-
-    @Test
-    public void unsavedChangesAreDetectedForExistingEntries() {
-        seed("e-1", "title", "tag");
-        openExisting("e-1");
-
-        assertFalse(vm.hasUnsavedChanges("title", "body"));
-        assertFalse(vm.hasUnsavedChanges(" title ", "body "));
-        assertTrue(vm.hasUnsavedChanges("title", "changed"));
-
-        onMain(() -> vm.addTag("another"));
-        assertTrue(vm.hasUnsavedChanges("title", "body"));
     }
 }

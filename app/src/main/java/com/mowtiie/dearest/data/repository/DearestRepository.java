@@ -158,10 +158,6 @@ public final class DearestRepository {
         return observe(NOTEBOOKS, Collections.emptyList(), notebookDao::getAll);
     }
 
-    public LiveData<List<Entry>> observeEntries(String notebookId) {
-        return observe(ENTRIES, Collections.emptyList(), d -> entryDao.getByNotebook(d, notebookId));
-    }
-
     public LiveData<List<Entry>> observeAllEntries() {
         return observe(ENTRIES, Collections.emptyList(), entryDao::getAll);
     }
@@ -172,10 +168,6 @@ public final class DearestRepository {
 
     public LiveData<List<Entry>> observeEntriesCreatedBetween(long from, long to) {
         return observe(ENTRIES, Collections.emptyList(), d -> entryDao.getCreatedBetween(d, from, to));
-    }
-
-    public LiveData<Entry> observeEntry(String entryId) {
-        return observe(ENTRIES, null, d -> entryDao.getById(d, entryId));
     }
 
     /**

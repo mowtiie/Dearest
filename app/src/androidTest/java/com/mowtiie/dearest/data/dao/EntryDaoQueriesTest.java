@@ -49,7 +49,6 @@ public class EntryDaoQueriesTest {
         entries.insert(db, new Entry("e-1", nb, "long", longBody, 1L, 1L));
 
         assertEquals(EntryDao.SNIPPET_LENGTH, entries.getAll(db).get(0).getBody().length());
-        assertEquals(EntryDao.SNIPPET_LENGTH, entries.getByNotebook(db, nb).get(0).getBody().length());
         assertEquals(EntryDao.SNIPPET_LENGTH, entries.search(db, "long").get(0).getBody().length());
         assertEquals(longBody.length(), entries.getAllFull(db).get(0).getBody().length());
         assertEquals(longBody, entries.getById(db, "e-1").getBody());

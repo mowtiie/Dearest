@@ -27,39 +27,6 @@ public final class InsetsUtil {
         });
     }
 
-    public static void applyTop(View view) {
-        final int l = view.getPaddingLeft(), t = view.getPaddingTop(),
-                r = view.getPaddingRight(), b = view.getPaddingBottom();
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, wi) -> {
-            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(l, t + s.top, r, b);
-            return wi;
-        });
-        ViewCompat.requestApplyInsets(view);
-    }
-
-    public static void applyBottom(View view) {
-        final int l = view.getPaddingLeft(), t = view.getPaddingTop(),
-                r = view.getPaddingRight(), b = view.getPaddingBottom();
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, wi) -> {
-            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(l, t, r, b + s.bottom);
-            return wi;
-        });
-        ViewCompat.requestApplyInsets(view);
-    }
-
-    public static void applyTopAndBottom(View view) {
-        final int l = view.getPaddingLeft(), t = view.getPaddingTop(),
-                r = view.getPaddingRight(), b = view.getPaddingBottom();
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, wi) -> {
-            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(l, t + s.top, r, b + s.bottom);
-            return wi;
-        });
-        ViewCompat.requestApplyInsets(view);
-    }
-
     public static void applyToolbarAndBottom(View container, View topBar) {
         final int cl = container.getPaddingLeft(), ct = container.getPaddingTop(),
                 cr = container.getPaddingRight(), cb = container.getPaddingBottom();

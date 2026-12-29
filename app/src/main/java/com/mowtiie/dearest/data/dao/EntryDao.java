@@ -63,14 +63,6 @@ public class EntryDao {
         }
     }
 
-    public List<Entry> getByNotebook(SQLiteDatabase db, String notebookId) {
-        try (Cursor c = db.query(Entries.TABLE, LIST_COLUMNS,
-                Entries.COL_NOTEBOOK + " = ?", new String[]{ notebookId },
-                null, null, Entries.COL_CREATED + " DESC")) {
-            return collect(c);
-        }
-    }
-
     public List<Entry> getAll(SQLiteDatabase db) {
         try (Cursor c = db.query(Entries.TABLE, LIST_COLUMNS,
                 null, null, null, null, Entries.COL_CREATED + " DESC")) {

@@ -93,7 +93,6 @@ dependencies {
 
     implementation(libs.activity)
     implementation(libs.appcompat)
-    implementation(libs.constraintlayout)
     implementation(libs.material)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
