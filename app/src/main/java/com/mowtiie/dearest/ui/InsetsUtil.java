@@ -67,11 +67,28 @@ public final class InsetsUtil {
                 tr = topBar.getPaddingRight(), tb = topBar.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(container, (v, wi) -> {
             // The keyboard too, so what is being typed stays above it.
-            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            Insets s = wi.getInsets(edges());
             topBar.setPadding(tl, tt + s.top, tr, tb);
-            v.setPadding(cl, ct, cr, cb + s.bottom);
+            v.setPadding(cl + s.left, ct, cr + s.right, cb + s.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(container);
+    }
+
+    /** For a screen with no top bar: keeps everything clear of the bars, cutout and keyboard. */
+    public static void applyAll(View view) {
+        final int l = view.getPaddingLeft(), t = view.getPaddingTop(),
+                r = view.getPaddingRight(), b = view.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, wi) -> {
+            Insets s = wi.getInsets(edges());
+            v.setPadding(l + s.left, t + s.top, r + s.right, b + s.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(view);
+    }
+
+    private static int edges() {
+        return WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                | WindowInsetsCompat.Type.ime();
     }
 }

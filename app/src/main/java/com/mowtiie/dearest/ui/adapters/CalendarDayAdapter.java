@@ -11,7 +11,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -106,10 +105,13 @@ public class CalendarDayAdapter extends RecyclerView.Adapter<CalendarDayAdapter.
 
             if (isSelected) {
                 cell.setBackgroundResource(R.drawable.bg_calendar_selected);
-                number.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.md_theme_onPrimaryContainer));
+                number.setTextColor(MaterialColors.getColor(itemView,
+                        com.google.android.material.R.attr.colorOnPrimaryContainer));
             } else {
                 cell.setBackground(null);
-                number.setTextColor(ContextCompat.getColor(itemView.getContext(), isToday ? R.color.md_theme_primary : R.color.md_theme_onSurface));
+                number.setTextColor(MaterialColors.getColor(itemView, isToday
+                        ? androidx.appcompat.R.attr.colorPrimary
+                        : com.google.android.material.R.attr.colorOnSurface));
             }
             number.setTypeface(null, isToday ? Typeface.BOLD : Typeface.NORMAL);
 

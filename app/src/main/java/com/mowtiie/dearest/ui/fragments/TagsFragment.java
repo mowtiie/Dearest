@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
+import java.util.List;
+import com.mowtiie.dearest.data.model.TagUsage;
 import com.mowtiie.dearest.databinding.FragmentTagsBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.ui.NameDialogs;
@@ -58,11 +60,21 @@ public class TagsFragment extends Fragment implements TagAdapter.Listener {
         viewModel.listed().observe(getViewLifecycleOwner(), tags -> {
             adapter.submitList(tags);
             resultsAdapter.submitList(tags);
-            binding.tagsEmpty.setVisibility(tags.isEmpty() ? View.VISIBLE : View.GONE);
-            search.showEmpty(tags.isEmpty(), R.string.tags_no_match);
+            updateEmptyState();
         });
+        viewModel.noTags().observe(getViewLifecycleOwner(), none -> updateEmptyState());
 
         binding.fabAddTag.setOnClickListener(v -> showAddTagDialog());
+    }
+
+    private void updateEmptyState() {
+        List<TagUsage> tags = viewModel.listed().getValue();
+        boolean empty = tags != null && tags.isEmpty();
+        // Without a search, an empty list may only mean the journal has not loaded yet.
+        boolean none = empty && (!search.query().isEmpty()
+                || Boolean.TRUE.equals(viewModel.noTags().getValue()));
+        binding.tagsEmpty.setVisibility(none ? View.VISIBLE : View.GONE);
+        search.showEmpty(none, R.string.tags_no_match);
     }
 
     @Override

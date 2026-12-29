@@ -104,8 +104,9 @@ final class BackupFlow {
             }
             if (p.length < UnlockViewModel.MIN_PASSPHRASE_LENGTH) {
                 wipe(p); wipe(c);
-                binding.backupPasswordLayout.setError(fragment.getString(
-                        R.string.backup_password_short, UnlockViewModel.MIN_PASSPHRASE_LENGTH));
+                binding.backupPasswordLayout.setError(fragment.getResources().getQuantityString(
+                        R.plurals.backup_password_short, UnlockViewModel.MIN_PASSPHRASE_LENGTH,
+                        UnlockViewModel.MIN_PASSPHRASE_LENGTH));
                 return;
             }
             wipe(c);

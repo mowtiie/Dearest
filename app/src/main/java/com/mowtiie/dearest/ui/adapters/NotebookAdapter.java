@@ -80,6 +80,8 @@ public class NotebookAdapter extends RecyclerView.Adapter<NotebookAdapter.Notebo
         if (hasDescription) holder.description.setText(description);
         holder.card.setOnClickListener(v -> listener.onRename(nb));
         holder.delete.setOnClickListener(v -> listener.onDelete(nb));
+        holder.delete.setContentDescription(
+                holder.delete.getContext().getString(R.string.cd_delete_notebook, nb.getName()));
 
         holder.handle.setVisibility(reorderEnabled ? View.VISIBLE : View.GONE);
         if (reorderEnabled) {

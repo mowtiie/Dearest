@@ -73,7 +73,9 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
 
         viewModel.notebooks().observe(getViewLifecycleOwner(), notebooks -> {
             if (!dragging) adapter.setItems(notebooks);
-            boolean empty = notebooks == null || notebooks.isEmpty();
+            // An open journal always has a notebook, so none at all means not loaded yet.
+            boolean empty = (notebooks == null || notebooks.isEmpty())
+                    && viewModel.allNotebooks() != null && !viewModel.allNotebooks().isEmpty();
             binding.notebooksEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
             resultsAdapter.setItems(notebooks);
             search.showEmpty(empty, R.string.notebooks_empty);

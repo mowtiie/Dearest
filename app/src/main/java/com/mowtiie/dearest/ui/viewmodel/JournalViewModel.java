@@ -35,6 +35,7 @@ public class JournalViewModel extends DearestViewModel {
 
     private final LiveData<List<Notebook>> notebooks;
     private final LiveData<List<Tag>> tags;
+    private final LiveData<Boolean> journalEmpty;
     private final LiveData<Map<String, Set<String>>> entryTagLinks;
     private final LiveData<List<Entry>> notebookEntries;
     private final LiveData<Notebook> selectedNotebook;
@@ -54,6 +55,7 @@ public class JournalViewModel extends DearestViewModel {
 
         notebooks = repository().observeNotebooks();
         tags = repository().observeTags();
+        journalEmpty = repository().observeHasNoEntries();
         entryTagLinks = repository().observeEntryTagLinks();
 
         LiveData<List<Entry>> allEntries = repository().observeAllEntries();
@@ -88,6 +90,8 @@ public class JournalViewModel extends DearestViewModel {
     public LiveData<List<Notebook>>            notebooks()          { return notebooks; }
     public LiveData<List<Tag>>                 tags()               { return tags; }
     public LiveData<List<Entry>>               entries()            { return entries; }
+    /** True only once the open journal is known to be empty. */
+    public LiveData<Boolean>                   journalEmpty()       { return journalEmpty; }
     /** True while a search, notebook or tag filter is narrowing the list. */
     public LiveData<Boolean>                   filtering()          { return filtering; }
     public LiveData<Notebook>                  selectedNotebook()   { return selectedNotebook; }

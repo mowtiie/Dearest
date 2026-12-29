@@ -69,6 +69,16 @@ public class TagViewModelTest {
         assertEquals(Arrays.asList("Books 1"), listed(1));
     }
 
+    @Test
+    public void aRenameThatOnlyChangesCapitalsIsSaved() {
+        TagUsage work = t.observeOnce(vm.listed(), v -> v.size() == 3).get(2);
+
+        TestRepository.runOnMain(() -> vm.renameTag(work.tag, "Work", (ok, error) -> { }));
+
+        t.observeOnce(vm.listed(),
+                v -> v.stream().anyMatch(u -> u.tag.getName().equals("Work")));
+    }
+
     private List<String> listed(int size) {
         // Tags and their links load separately, so wait for both.
         List<TagUsage> usages = t.observeOnce(vm.listed(),

@@ -30,6 +30,7 @@ public class TagViewModel extends DearestViewModel {
     public enum Sort { NAME_ASC, NAME_DESC, MOST_USED }
 
     private final LiveData<List<Tag>> tags;
+    private final LiveData<Boolean> noTags;
     private final LiveData<Map<String, Set<String>>> entryTagLinks;
     private final MutableLiveData<String> query = new MutableLiveData<>("");
     private final MutableLiveData<Sort> sort = new MutableLiveData<>(Sort.NAME_ASC);
@@ -43,6 +44,7 @@ public class TagViewModel extends DearestViewModel {
     public TagViewModel(@NonNull Application application, DearestRepository repository) {
         super(application, repository);
         tags = repository().observeTags();
+        noTags = repository().observeHasNoTags();
         entryTagLinks = repository().observeEntryTagLinks();
         listed.addSource(tags, x -> recompute());
         listed.addSource(entryTagLinks, x -> recompute());
@@ -53,6 +55,11 @@ public class TagViewModel extends DearestViewModel {
     /** The tags matching the search, in the chosen order, with how many entries have each. */
     public LiveData<List<TagUsage>> listed() {
         return listed;
+    }
+
+    /** True only once the open journal is known to have no tag. */
+    public LiveData<Boolean> noTags() {
+        return noTags;
     }
 
     public LiveData<Sort> sort() {
@@ -109,7 +116,7 @@ public class TagViewModel extends DearestViewModel {
 
     public void renameTag(Tag tag, String newName, RenameCallback cb) {
         String trimmed = newName == null ? "" : newName.trim();
-        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase(tag.getName())) {
+        if (trimmed.isEmpty() || trimmed.equals(tag.getName())) {
             cb.onResult(true, null);
             return;
         }

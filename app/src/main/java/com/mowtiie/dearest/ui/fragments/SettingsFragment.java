@@ -20,6 +20,7 @@ import androidx.annotation.Nullable;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
@@ -45,6 +46,7 @@ import javax.crypto.Cipher;
 public class SettingsFragment extends PreferenceFragmentCompat {
 
     private static final String TAG = "SettingsFragment";
+    private static final String TIME_PICKER_TAG = "reminder_time_picker";
 
     private ReminderPrefs reminderPrefs;
     private DisplayPrefs displayPrefs;
@@ -106,6 +108,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onResume() {
         super.onResume();
+        // A fingerprint may have been added in the system settings meanwhile.
+        updatePassphraseSettings();
         if (reminderPrefs != null && reminderPrefs.isEnabled()) {
             ReminderScheduler.schedule(requireContext(), reminderPrefs.getHour(), reminderPrefs.getMinute());
         }
@@ -116,6 +120,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         super.onViewCreated(view, savedInstanceState);
         DearestApp.from(requireContext()).passphraseState()
                 .observe(getViewLifecycleOwner(), set -> updatePassphraseSettings());
+
+        // A picker that survived rotation has lost its OK listener.
+        Fragment picker = getParentFragmentManager().findFragmentByTag(TIME_PICKER_TAG);
+        Preference timePref = findPreference("pref_reminder_time");
+        if (picker instanceof MaterialTimePicker && timePref != null) {
+            wireTimePicker((MaterialTimePicker) picker, timePref);
+        }
     }
 
     private void wireAppearance(DearestApp app) {
@@ -370,6 +381,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 .setMinute(reminderPrefs.getMinute())
                 .setTitleText(R.string.settings_reminder_time)
                 .build();
+        wireTimePicker(picker, timePref);
+        picker.show(getParentFragmentManager(), TIME_PICKER_TAG);
+    }
+
+    private void wireTimePicker(MaterialTimePicker picker, Preference timePref) {
         picker.addOnPositiveButtonClickListener(v -> {
             reminderPrefs.setTime(picker.getHour(), picker.getMinute());
             if (reminderPrefs.isEnabled()) {
@@ -377,7 +393,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
             updateTimeSummary(timePref);
         });
-        picker.show(getParentFragmentManager(), "reminder_time_picker");
     }
 
     private void updateTimeSummary(Preference timePref) {
@@ -439,6 +454,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void toast(int stringRes) {
+        // The fingerprint prompt can answer after the screen was rebuilt.
+        if (getContext() == null) return;
         Toast.makeText(requireContext(), stringRes, Toast.LENGTH_SHORT).show();
     }
 }

@@ -46,6 +46,11 @@ public class PageSearch {
         host.searchBar().setOnMenuItemClickListener(listener);
     }
 
+    @NonNull
+    public String query() {
+        return input.getText().toString().trim();
+    }
+
     public void showEmpty(boolean empty, @StringRes int message) {
         host.searchEmpty().setText(message);
         host.searchEmpty().setVisibility(empty ? View.VISIBLE : View.GONE);

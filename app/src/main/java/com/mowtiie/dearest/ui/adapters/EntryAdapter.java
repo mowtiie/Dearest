@@ -70,23 +70,20 @@ public class EntryAdapter extends ListAdapter<Entry, EntryAdapter.EntryViewHolde
         }
 
         void show(Entry entry, OnEntryClick listener) {
-            title.setText(displayTitle(entry));
-            snippet.setText(entry.getBody());
+            String heading = entry.getTitle() == null ? "" : entry.getTitle().trim();
+            String preview = entry.getBody() == null ? "" : entry.getBody().trim();
+            // Without a title the first line stands in for it, so it is not shown again.
+            if (heading.isEmpty()) {
+                int end = preview.indexOf('\n');
+                heading = end < 0 ? preview : preview.substring(0, end);
+                preview = end < 0 ? "" : preview.substring(end + 1).trim();
+            }
+            title.setText(heading.isEmpty()
+                    ? itemView.getContext().getString(R.string.entry_untitled) : heading);
+            snippet.setText(preview);
+            snippet.setVisibility(preview.isEmpty() ? View.GONE : View.VISIBLE);
             date.setText(DateUtils.getRelativeTimeSpanString(entry.getCreatedAt(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
             card.setOnClickListener(v -> listener.onEntryClick(entry));
-        }
-
-        private String displayTitle(Entry entry) {
-            String t = entry.getTitle();
-            if (t != null && !t.trim().isEmpty()) return t.trim();
-            String body = entry.getBody();
-            if (body != null) {
-                String firstLine = body.trim();
-                int nl = firstLine.indexOf('\n');
-                if (nl > 0) firstLine = firstLine.substring(0, nl);
-                if (!firstLine.isEmpty()) return firstLine;
-            }
-            return itemView.getContext().getString(R.string.entry_untitled);
         }
     }
 }

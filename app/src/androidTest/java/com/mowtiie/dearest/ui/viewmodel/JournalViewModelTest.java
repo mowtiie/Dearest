@@ -58,6 +58,16 @@ public class JournalViewModelTest {
     }
 
     @Test
+    public void onlyAnOpenJournalIsCalledEmpty() {
+        TestRepository.runOnMain(() -> vm.journalEmpty().observeForever(empty -> { }));
+        t.observeOnce(vm.journalEmpty(), empty -> empty);
+
+        t.lock();
+
+        t.observeOnce(vm.journalEmpty(), empty -> !empty);
+    }
+
+    @Test
     public void lockingDoesNotDropTheFilter() {
         TestRepository.runOnMain(() -> vm.selectNotebook(first));
 

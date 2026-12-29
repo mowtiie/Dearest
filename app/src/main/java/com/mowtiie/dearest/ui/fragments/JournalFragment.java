@@ -18,6 +18,9 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import java.util.List;
+import com.google.android.material.color.MaterialColors;
+import java.util.Set;
+import java.util.HashSet;
 
 import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
@@ -46,6 +49,8 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
     private EntryAdapter resultsAdapter;
     private PageSearch search;
     private MenuItem filterMenuItem;
+    private final Set<String> shownIds = new HashSet<>();
+    private Sort shownSort;
 
     @Nullable
     @Override
@@ -68,12 +73,25 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         setupFabMenu();
         setupSearch();
 
+        shownSort = null;
+        shownIds.clear();
         viewModel.entries().observe(getViewLifecycleOwner(), entries -> {
-            adapter.submitList(entries);
+            // A list keeps its place by default, which hides what a new order or entry puts first.
+            Sort sort = viewModel.sort().getValue();
+            boolean toTop = shownSort != null && (sort != shownSort
+                    || (!entries.isEmpty() && !shownIds.isEmpty()
+                            && !shownIds.contains(entries.get(0).getId())));
+            shownSort = sort;
+            shownIds.clear();
+            for (Entry entry : entries) shownIds.add(entry.getId());
+            adapter.submitList(entries, () -> {
+                if (toTop && binding != null) binding.entriesList.scrollToPosition(0);
+            });
             resultsAdapter.submitList(entries);
             updateEmptyState();
         });
         viewModel.filtering().observe(getViewLifecycleOwner(), filtering -> updateEmptyState());
+        viewModel.journalEmpty().observe(getViewLifecycleOwner(), known -> updateEmptyState());
 
         viewModel.selectedNotebookId().observe(getViewLifecycleOwner(), id -> updateFilterIcon());
         viewModel.selectedTagIds().observe(getViewLifecycleOwner(), ids -> updateFilterIcon());
@@ -192,10 +210,12 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         if (binding == null) return;
         List<Entry> entries = viewModel.entries().getValue();
         boolean empty = entries == null || entries.isEmpty();
+        boolean filtering = Boolean.TRUE.equals(viewModel.filtering().getValue());
+        // Unfiltered, an empty list may only mean the journal has not loaded yet.
+        empty &= filtering || Boolean.TRUE.equals(viewModel.journalEmpty().getValue());
         search.showEmpty(empty, R.string.search_no_results);
         binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (!empty) return;
-        boolean filtering = Boolean.TRUE.equals(viewModel.filtering().getValue());
         binding.emptyTitle.setText(filtering ? R.string.search_no_results : R.string.journal_empty_title);
         binding.emptySubtitle.setText(filtering ? R.string.search_no_results_hint : R.string.journal_empty_subtitle);
     }
@@ -235,7 +255,9 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         Drawable icon = filterMenuItem.getIcon();
         if (icon == null) return;
         Drawable wrapped = DrawableCompat.wrap(icon.mutate());
-        int color = ContextCompat.getColor(requireContext(), active ? R.color.md_theme_primary: R.color.md_theme_onSurfaceVariant);
+        int color = MaterialColors.getColor(binding.getRoot(), active
+                ? androidx.appcompat.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOnSurfaceVariant);
         DrawableCompat.setTint(wrapped, color);
         filterMenuItem.setIcon(wrapped);
     }

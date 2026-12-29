@@ -36,7 +36,10 @@
     <string name="unlock_heading">Welcome back</string>
     <string name="unlock_action_unlock">Unlock</string>
     <string name="unlock_hint_passphrase">Passphrase</string>
-    <string name="unlock_locked_out">Too many attempts. Try again in %1$d seconds.</string>
+    <plurals name="unlock_locked_out">
+        <item quantity="one">Too many attempts. Try again in %1$d second.</item>
+        <item quantity="other">Too many attempts. Try again in %1$d seconds.</item>
+    </plurals>
     <string name="unlock_error_empty_passphrase">Please enter your passphrase.</string>
     <string name="setup_explainer">Dearest has no account and no way to reset a passphrase. Once set, it is the only key to your journal: if you forget it, your entries cannot be recovered. Choose something memorable.</string>
 
@@ -166,7 +169,7 @@
     <string name="cannot_delete_last">You\'ll need to keep at least one notebook.</string>
     <string name="notebook_deleted">Notebook deleted</string>
     <string name="cd_drag_handle">Reorder</string>
-    <string name="cd_delete_notebook">Delete notebook</string>
+    <string name="cd_delete_notebook">Delete notebook %1$s</string>
 
     <!-- Biometrics -->
     <string name="biometric_title">Unlock Dearest</string>
@@ -190,7 +193,10 @@
     <string name="backup_password_confirm_hint">Confirm password</string>
     <string name="backup_password_explainer">You\'ll need this exact password later to restore the backup. It\'s separate from your journal passphrase, and just like it, there\'s no way to recover it if you forget, so keep it somewhere safe.</string>
     <string name="backup_password_mismatch">Passwords don\'t match.</string>
-    <string name="backup_password_short">Use at least %1$d characters.</string>
+    <plurals name="backup_password_short">
+        <item quantity="one">Use at least %1$d character.</item>
+        <item quantity="other">Use at least %1$d characters.</item>
+    </plurals>
     <string name="backup_export_warning_title">Export without encryption?</string>
     <string name="backup_export_warning_message">Anyone who opens this file will be able to read everything in it. There\'s no password or protection on it. Make sure that\'s really what you want before continuing.</string>
     <string name="backup_export_warning_continue">Continue</string>
@@ -228,7 +234,7 @@
     <string name="editor_tags_separator" translatable="false">", "</string>
     <string name="delete_tag_title">Delete tag?</string>
     <string name="delete_tag_message">“%1$s” will be removed from every entry that has it. Your entries themselves won\'t be touched.</string>
-    <string name="cd_delete_tag">Delete tag</string>
+    <string name="cd_delete_tag">Delete tag %1$s</string>
     <string name="cd_open_navigation">Open navigation drawer</string>
     <string name="sort_most_used">Most used</string>
     <string name="picker_new_notebook">New notebook</string>
@@ -261,7 +267,10 @@
     <string name="settings_remove_passphrase_summary">Open your journal without a lock</string>
     <string name="settings_needs_passphrase">Set a passphrase to use this</string>
     <string name="error_passphrases_differ">The new passphrases don\'t match.</string>
-    <string name="error_passphrase_short">Use at least %1$d characters.</string>
+    <plurals name="error_passphrase_short">
+        <item quantity="one">Use at least %1$d character.</item>
+        <item quantity="other">Use at least %1$d characters.</item>
+    </plurals>
     <string name="error_current_passphrase_incorrect">Current passphrase is incorrect.</string>
     <string name="error_passphrase_incorrect">Incorrect passphrase.</string>
     <string name="error_passphrase_incorrect_wait">Incorrect passphrase. Too many attempts. Please wait.</string>

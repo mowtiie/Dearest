@@ -80,6 +80,8 @@ public class TagAdapter extends ListAdapter<TagUsage, TagAdapter.TagViewHolder> 
                     R.plurals.tag_entry_count, usage.entryCount, usage.entryCount));
             card.setOnClickListener(v -> listener.onRename(tag));
             delete.setOnClickListener(v -> listener.onDelete(tag));
+            delete.setContentDescription(
+                    delete.getContext().getString(R.string.cd_delete_tag, tag.getName()));
         }
     }
 }

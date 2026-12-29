@@ -1,6 +1,9 @@
 package com.mowtiie.dearest.data.repository;
 
 import android.content.Context;
+import com.mowtiie.dearest.data.db.DatabaseContract.Tags;
+import com.mowtiie.dearest.data.db.DatabaseContract.Entries;
+import android.database.Cursor;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -195,6 +198,25 @@ public final class DearestRepository {
 
     public LiveData<List<Tag>> observeTags() {
         return observe(TAGS, Collections.emptyList(), tagDao::getAll);
+    }
+
+    /**
+     * True only once the open journal is known to hold no entry. An empty list alone does not say
+     * so: a journal that is still closed returns one too.
+     */
+    public LiveData<Boolean> observeHasNoEntries() {
+        return observe(ENTRIES, false, d -> isEmpty(d, Entries.TABLE));
+    }
+
+    /** As {@link #observeHasNoEntries()}, for tags. */
+    public LiveData<Boolean> observeHasNoTags() {
+        return observe(TAGS, false, d -> isEmpty(d, Tags.TABLE));
+    }
+
+    private static boolean isEmpty(SQLiteDatabase db, String table) {
+        try (Cursor c = db.rawQuery("SELECT 1 FROM " + table + " LIMIT 1", new String[0])) {
+            return !c.moveToFirst();
+        }
     }
 
     public LiveData<Map<String, Set<String>>> observeEntryTagLinks() {

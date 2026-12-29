@@ -51,6 +51,7 @@ public class ChangePassphraseViewModel extends DearestViewModel {
         });
     }
 
+    /** Guesses here and in {@link #remove} count towards the same wait as on the unlock screen. */
     public void change(char[] current, char[] newPassphrase, char[] confirmation) {
         error.setValue(null);
         if (!acceptable(newPassphrase, confirmation)) {
@@ -60,27 +61,37 @@ public class ChangePassphraseViewModel extends DearestViewModel {
             return;
         }
         wipe(confirmation);
-        run(() -> keyManager().changePassphrase(current, newPassphrase));
+        if (lockedOut()) {
+            wipe(current);
+            wipe(newPassphrase);
+            return;
+        }
+        run(() -> counted(keyManager().changePassphrase(current, newPassphrase)));
     }
 
-    /** Guesses here count towards the same wait as guesses on the unlock screen. */
     public void remove(char[] current) {
         error.setValue(null);
-        if (lockout.isLockedOut()) {
+        if (lockedOut()) {
             wipe(current);
-            emitError(ErrorField.CURRENT, string(R.string.error_too_many_attempts));
             return;
         }
         run(() -> {
-            boolean removed = keyManager().removePassphrase(current);
-            if (removed) {
-                app().biometricGate().disable();
-                lockout.reset();
-            } else {
-                lockout.recordFailure();
-            }
+            boolean removed = counted(keyManager().removePassphrase(current));
+            if (removed) app().biometricGate().disable();
             return removed;
         });
+    }
+
+    private boolean lockedOut() {
+        if (!lockout.isLockedOut()) return false;
+        emitError(ErrorField.CURRENT, string(R.string.error_too_many_attempts));
+        return true;
+    }
+
+    private boolean counted(boolean rightPassphrase) {
+        if (rightPassphrase) lockout.reset();
+        else lockout.recordFailure();
+        return rightPassphrase;
     }
 
     private interface KeyWork {
@@ -117,8 +128,9 @@ public class ChangePassphraseViewModel extends DearestViewModel {
             return false;
         }
         if (newPassphrase.length < UnlockViewModel.MIN_PASSPHRASE_LENGTH) {
-            emitError(ErrorField.NEW, getApplication().getString(
-                    R.string.error_passphrase_short, UnlockViewModel.MIN_PASSPHRASE_LENGTH));
+            emitError(ErrorField.NEW, getApplication().getResources().getQuantityString(
+                    R.plurals.error_passphrase_short, UnlockViewModel.MIN_PASSPHRASE_LENGTH,
+                    UnlockViewModel.MIN_PASSPHRASE_LENGTH));
             return false;
         }
         return true;

@@ -10,12 +10,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.color.MaterialColors;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.databinding.FragmentCalendarBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
@@ -109,7 +109,8 @@ public class CalendarFragment extends Fragment {
             tv.setGravity(Gravity.CENTER);
             tv.setText(dow.getDisplayName(TextStyle.SHORT, locale));
             tv.setTextAppearance(android.R.style.TextAppearance_Material_Small);
-            tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.md_theme_onSurfaceVariant));
+            tv.setTextColor(MaterialColors.getColor(binding.getRoot(),
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
             binding.weekdayHeader.addView(tv);
         }
     }

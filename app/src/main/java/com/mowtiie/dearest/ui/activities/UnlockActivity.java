@@ -5,7 +5,9 @@ import android.os.CountDownTimer;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -35,6 +37,8 @@ public class UnlockActivity extends DearestActivity {
         return false;
     }
 
+    private static final String STATE_PROMPTED = "promptedBiometric";
+
     private ActivityUnlockBinding binding;
     private UnlockViewModel viewModel;
     private LoadingDialog loadingDialog;
@@ -48,7 +52,18 @@ public class UnlockActivity extends DearestActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityUnlockBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        InsetsUtil.applyAll(binding.unlockRoot);
         InsetsUtil.limitContentWidth(binding.unlockContent);
+        autoPromptedBiometric = savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_PROMPTED);
+        binding.passphraseInput.setOnEditorActionListener((v, actionId, event) -> {
+            // A hardware Enter key arrives as a key event, not as the keyboard's Done.
+            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                    && event.getAction() == KeyEvent.ACTION_DOWN;
+            if (actionId != EditorInfo.IME_ACTION_DONE && !enter) return false;
+            if (binding.primaryButton.isEnabled()) submit();
+            return true;
+        });
 
         loadingDialog = new LoadingDialog(this);
 
@@ -85,6 +100,12 @@ public class UnlockActivity extends DearestActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { moveTaskToBack(true); }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_PROMPTED, autoPromptedBiometric);
     }
 
     private void showCannotOpen() {
@@ -211,7 +232,9 @@ public class UnlockActivity extends DearestActivity {
         binding.primaryButton.setEnabled(false);
         lockoutTimer = new CountDownTimer(ms, 1000) {
             @Override public void onTick(long msLeft) {
-                showError(getString(R.string.unlock_locked_out, (msLeft / 1000) + 1));
+                int seconds = (int) (msLeft / 1000) + 1;
+                showError(getResources().getQuantityString(
+                        R.plurals.unlock_locked_out, seconds, seconds));
             }
             @Override public void onFinish() {
                 binding.primaryButton.setEnabled(true);

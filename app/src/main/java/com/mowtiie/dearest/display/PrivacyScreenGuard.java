@@ -9,9 +9,8 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
-import com.mowtiie.dearest.R;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.WeakHashMap;
 import java.util.Map;
@@ -50,7 +49,8 @@ public final class PrivacyScreenGuard {
         if (root == null) return;
 
         View cover = new View(activity);
-        cover.setBackgroundColor(ContextCompat.getColor(activity, R.color.md_theme_surface));
+        cover.setBackgroundColor(MaterialColors.getColor(root,
+                com.google.android.material.R.attr.colorSurface));
         root.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         overlays.put(activity, cover);
     }
