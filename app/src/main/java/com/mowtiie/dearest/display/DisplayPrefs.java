@@ -13,6 +13,8 @@ public class DisplayPrefs {
     private static final String KEY_PRIVACY_SCREEN = "privacy_screen";
     private static final String KEY_ALLOW_SCREENSHOTS = "allow_screenshots";
 
+    private static final String KEY_PASSPHRASE_CARD_DISMISSED = "passphrase_card_dismissed";
+
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT  = "light";
     public static final String THEME_DARK   = "dark";
@@ -58,6 +60,14 @@ public class DisplayPrefs {
 
     public void setPrivacyScreenEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_PRIVACY_SCREEN, enabled).apply();
+    }
+
+    public boolean isPassphraseCardDismissed() {
+        return prefs.getBoolean(KEY_PASSPHRASE_CARD_DISMISSED, false);
+    }
+
+    public void dismissPassphraseCard() {
+        prefs.edit().putBoolean(KEY_PASSPHRASE_CARD_DISMISSED, true).apply();
     }
 
     public boolean isScreenshotsAllowed() {

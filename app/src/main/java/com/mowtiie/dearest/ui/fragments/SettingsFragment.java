@@ -33,6 +33,7 @@ import com.mowtiie.dearest.security.BiometricGate;
 import com.mowtiie.dearest.ui.activities.BackupActivity;
 import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.TagsManagementActivity;
+import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.google.android.material.color.DynamicColors;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
 import com.google.android.material.timepicker.MaterialTimePicker;
@@ -76,7 +77,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         wireLockNow(app);
         wirePrivacyScreen();
         wireAllowScreenshots();
-        wireChangePassphrase();
+        wirePassphrase();
         wireManageTags();
         wireBackupExport();
         wireDailyReminder();
@@ -87,6 +88,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onResume() {
         super.onResume();
+        updatePassphraseSettings();
         if (reminderPrefs != null && reminderPrefs.isEnabled()) {
             ReminderScheduler.schedule(requireContext(), reminderPrefs.getHour(), reminderPrefs.getMinute());
         }
@@ -161,10 +163,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         SwitchPreferenceCompat bio = findPreference("pref_biometric");
         if (bio == null) return;
         BiometricGate gate = app.biometricGate();
-        boolean available = BiometricGate.isAvailable(requireContext());
-        bio.setEnabled(available);
-        bio.setChecked(gate.isEnrolled());
-        if (!available) bio.setSummary(R.string.settings_biometric_unavailable);
         bio.setOnPreferenceChangeListener((pref, newValue) -> {
             if ((Boolean) newValue) {
                 enrollBiometric((SwitchPreferenceCompat) pref);
@@ -231,14 +229,51 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
-    private void wireChangePassphrase() {
-        Preference p = findPreference("pref_change_passphrase");
-        if (p != null) {
-            p.setOnPreferenceClickListener(pref -> {
-                startActivity(new Intent(requireContext(), ChangePassphraseActivity.class));
-                return true;
-            });
+    private void wirePassphrase() {
+        openPassphraseScreen("pref_set_passphrase", Mode.SET);
+        openPassphraseScreen("pref_change_passphrase", Mode.CHANGE);
+        openPassphraseScreen("pref_remove_passphrase", Mode.REMOVE);
+    }
+
+    private void openPassphraseScreen(String key, Mode mode) {
+        Preference p = findPreference(key);
+        if (p == null) return;
+        p.setOnPreferenceClickListener(pref -> {
+            ChangePassphraseActivity.open(requireContext(), mode);
+            return true;
+        });
+    }
+
+    /** Locking and biometrics fall back to the passphrase, so they need one. */
+    private void updatePassphraseSettings() {
+        DearestApp app = DearestApp.from(requireContext());
+        boolean set = app.keyManager().hasPassphrase();
+        setVisible("pref_set_passphrase", !set);
+        setVisible("pref_change_passphrase", set);
+        setVisible("pref_remove_passphrase", set);
+        setVisible("pref_lock_now", set);
+
+        ListPreference timeout = findPreference("pref_lock_timeout");
+        if (timeout != null) {
+            timeout.setEnabled(set);
+            timeout.setSummaryProvider(set ? ListPreference.SimpleSummaryProvider.getInstance() : null);
+            if (!set) timeout.setSummary(R.string.settings_needs_passphrase);
         }
+
+        SwitchPreferenceCompat bio = findPreference("pref_biometric");
+        if (bio != null) {
+            boolean available = BiometricGate.isAvailable(requireContext());
+            bio.setEnabled(set && available);
+            bio.setChecked(set && app.biometricGate().isEnrolled());
+            bio.setSummary(!set ? R.string.settings_needs_passphrase
+                    : available ? R.string.settings_biometric_summary
+                    : R.string.settings_biometric_unavailable);
+        }
+    }
+
+    private void setVisible(String key, boolean visible) {
+        Preference p = findPreference(key);
+        if (p != null) p.setVisible(visible);
     }
 
     private void wireManageTags() {

@@ -37,28 +37,6 @@ public final class KeyManager {
         return dek != null;
     }
 
-    public void setup(char[] passphrase) {
-        if (isInitialized()) {
-            CryptoPrimitives.zero(passphrase);
-            throw new KeyManagerException("Vault already initialised");
-        }
-        byte[] salt   = CryptoPrimitives.randomBytes(CryptoPrimitives.SALT_LENGTH_BYTES);
-        byte[] newDek = CryptoPrimitives.randomBytes(CryptoPrimitives.DEK_LENGTH_BYTES);
-        byte[] kek = null;
-        boolean adopted = false;
-        try {
-            kek = CryptoPrimitives.deriveKek(passphrase, salt, PBKDF2_ITERATIONS);
-            byte[] wrapped = CryptoPrimitives.aesGcmEncrypt(kek, newDek);
-            storage.savePassphraseVault(salt, PBKDF2_ITERATIONS, wrapped);
-            replaceDek(newDek);
-            adopted = true;
-        } finally {
-            CryptoPrimitives.zero(kek);
-            CryptoPrimitives.zero(passphrase);
-            if (!adopted) CryptoPrimitives.zero(newDek);
-        }
-    }
-
     /** Creates the journal's key and guards it with the device key only. */
     public void setupWithoutPassphrase() {
         if (isInitialized()) {

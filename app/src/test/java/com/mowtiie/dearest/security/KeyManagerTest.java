@@ -34,6 +34,12 @@ public class KeyManagerTest {
         keys = new KeyManager(new KeyStorage(prefs), deviceKey);
     }
 
+    /** A new journal with a passphrase. */
+    private void setup(char[] passphrase) {
+        keys.setupWithoutPassphrase();
+        keys.setPassphrase(passphrase);
+    }
+
     /** Stands in for the Android Keystore, and can be made to fail the way it does. */
     private static final class FakeDeviceKey implements DeviceKey {
         byte[] key;
@@ -67,7 +73,7 @@ public class KeyManagerTest {
     public void setupUnlocksAndWipesPassphrase() {
         char[] passphrase = pw("first passphrase");
         assertFalse(keys.isInitialized());
-        keys.setup(passphrase);
+        setup(passphrase);
         assertTrue(keys.isInitialized());
         assertTrue(keys.isUnlocked());
         assertArrayEquals(new char[passphrase.length], passphrase);
@@ -75,7 +81,7 @@ public class KeyManagerTest {
 
     @Test
     public void lockZeroesKeyAndUnlockRestoresSameKey() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] original = keys.getDatabaseKey();
         keys.lock();
         assertFalse(keys.isUnlocked());
@@ -86,7 +92,7 @@ public class KeyManagerTest {
 
     @Test
     public void wrongPassphraseDoesNotUnlock() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         keys.lock();
         assertFalse(keys.unlock(pw("not the passphrase")));
         assertFalse(keys.isUnlocked());
@@ -94,14 +100,14 @@ public class KeyManagerTest {
 
     @Test(expected = KeyManagerException.class)
     public void lockedManagerRefusesToReturnKey() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         keys.lock();
         keys.getDatabaseKey();
     }
 
     @Test
     public void changePassphraseRewrapsSameDek() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] dek = keys.getDatabaseKey();
 
         assertTrue(keys.changePassphrase(pw("first passphrase"), pw("second passphrase")));
@@ -114,7 +120,7 @@ public class KeyManagerTest {
 
     @Test
     public void changePassphraseRejectsWrongCurrentPassphrase() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         assertFalse(keys.changePassphrase(pw("bad guess"), pw("second passphrase")));
         keys.lock();
         assertTrue(keys.unlock(pw("first passphrase")));
@@ -122,17 +128,17 @@ public class KeyManagerTest {
 
     @Test
     public void everyVaultGetsAFreshKey() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] first = keys.getDatabaseKey();
         keys.resetVault();
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         assertFalse(Arrays.equals(first, keys.getDatabaseKey()));
     }
 
     @Test(expected = KeyManagerException.class)
     public void setupTwiceIsRejected() {
-        keys.setup(pw("first passphrase"));
-        keys.setup(pw("another passphrase"));
+        keys.setupWithoutPassphrase();
+        keys.setupWithoutPassphrase();
     }
 
     // ---- Key arrays are wiped, not just dropped ----------------------------------------------
@@ -150,7 +156,7 @@ public class KeyManagerTest {
 
     @Test
     public void lockWipesTheHeldKeyArray() throws Exception {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] held = heldKey();
 
         keys.lock();
@@ -160,7 +166,7 @@ public class KeyManagerTest {
 
     @Test
     public void changingThePassphraseWipesTheReplacedKeyAndKeepsTheKey() throws Exception {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] before = heldKey();
         byte[] keyValue = keys.getDatabaseKey();
 
@@ -172,7 +178,7 @@ public class KeyManagerTest {
 
     @Test
     public void aWrongCurrentPassphraseWipesBothPassphrasesAndLeavesTheKeyAlone() throws Exception {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] held = heldKey();
         byte[] keyValue = keys.getDatabaseKey();
         char[] current = pw("not the passphrase");
@@ -187,7 +193,7 @@ public class KeyManagerTest {
 
     @Test
     public void aFailedUnlockWhileUnlockedWipesTheHeldKey() throws Exception {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] held = heldKey();
 
         assertFalse(keys.unlock(pw("not the passphrase")));
@@ -198,7 +204,7 @@ public class KeyManagerTest {
 
     @Test
     public void unlockingWithABiometricKeyWipesTheOneItReplaces() throws Exception {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] held = heldKey();
 
         keys.unlockWithDek(new byte[32]);
@@ -208,13 +214,13 @@ public class KeyManagerTest {
     }
 
     @Test
-    public void aRejectedSecondSetupStillWipesThePassphrase() {
-        keys.setup(pw("first passphrase"));
+    public void aRejectedSecondPassphraseIsStillWiped() {
+        setup(pw("first passphrase"));
         char[] again = pw("another passphrase");
 
         try {
-            keys.setup(again);
-            org.junit.Assert.fail("expected the second setup to be rejected");
+            keys.setPassphrase(again);
+            fail("expected a second passphrase to be rejected");
         } catch (KeyManagerException expected) {
             // rejected
         }
@@ -294,14 +300,14 @@ public class KeyManagerTest {
 
     @Test(expected = KeyManagerException.class)
     public void theDeviceKeyCannotOpenAJournalWithAPassphrase() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         keys.lock();
         keys.unlockWithDeviceKey();
     }
 
     @Test
     public void removingThePassphraseKeepsTheKey() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         byte[] original = keys.getDatabaseKey();
         char[] current = pw("first passphrase");
 
@@ -316,7 +322,7 @@ public class KeyManagerTest {
 
     @Test
     public void aWrongPassphraseCannotRemoveIt() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
 
         assertFalse(keys.removePassphrase(pw("bad guess")));
 
@@ -327,7 +333,7 @@ public class KeyManagerTest {
 
     @Test
     public void thePassphraseStaysIfTheDeviceKeyFails() {
-        keys.setup(pw("first passphrase"));
+        setup(pw("first passphrase"));
         deviceKey.unwrapFails = true;
         char[] current = pw("first passphrase");
 

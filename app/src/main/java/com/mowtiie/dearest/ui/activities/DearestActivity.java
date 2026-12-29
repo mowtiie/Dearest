@@ -21,8 +21,9 @@ public abstract class DearestActivity extends AppCompatActivity {
         applyContrastOverlay();
         super.onCreate(savedInstanceState);
         if (requiresUnlock()) {
-            DearestApp.from(this).lockState().observe(this, locked -> {
-                if (Boolean.TRUE.equals(locked)) {
+            DearestApp app = DearestApp.from(this);
+            app.lockState().observe(this, locked -> {
+                if (Boolean.TRUE.equals(locked) && app.requiresUnlockScreen()) {
                     startActivity(new Intent(this, UnlockActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
                 }

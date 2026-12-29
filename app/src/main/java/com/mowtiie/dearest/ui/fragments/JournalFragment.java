@@ -22,12 +22,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import java.util.List;
 
+import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.databinding.FragmentJournalBinding;
+import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.EntryEditorActivity;
 import com.mowtiie.dearest.ui.adapters.EntryAdapter;
+import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.mowtiie.dearest.ui.viewmodel.JournalViewModel;
 import com.mowtiie.dearest.ui.viewmodel.JournalViewModel.Sort;
 
@@ -72,6 +75,32 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
 
         showDetailPlaceholderIfEmpty();
         setupToolbarMenu();
+        setupPassphraseCard();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The passphrase may have been set or removed on another screen.
+        updatePassphraseCard();
+    }
+
+    private void setupPassphraseCard() {
+        InsetsUtil.limitContentWidth(binding.passphraseCard.getRoot());
+        binding.passphraseCard.passphraseCardSet.setOnClickListener(v ->
+                ChangePassphraseActivity.open(requireContext(), Mode.SET));
+        binding.passphraseCard.passphraseCardDismiss.setOnClickListener(v -> {
+            DearestApp.from(requireContext()).displayPrefs().dismissPassphraseCard();
+            updatePassphraseCard();
+        });
+    }
+
+    private void updatePassphraseCard() {
+        if (binding == null) return;
+        DearestApp app = DearestApp.from(requireContext());
+        boolean show = !app.keyManager().hasPassphrase()
+                && !app.displayPrefs().isPassphraseCardDismissed();
+        binding.passphraseCard.getRoot().setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     @Override

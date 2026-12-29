@@ -32,15 +32,11 @@
 
     <!-- Unlock / setup screen -->
     <string name="unlock_heading">Welcome back</string>
-    <string name="unlock_heading_setup">Create your passphrase</string>
     <string name="unlock_action_unlock">Unlock</string>
-    <string name="unlock_action_create">Create journal</string>
     <string name="unlock_hint_passphrase">Passphrase</string>
-    <string name="unlock_hint_confirm">Confirm passphrase</string>
     <string name="unlock_locked_out">Too many attempts. Try again in %1$d seconds.</string>
     <string name="unlock_error_empty_passphrase">Please enter your passphrase.</string>
-    <string name="unlock_error_empty_confirm">Please confirm your passphrase.</string>
-    <string name="setup_explainer">Dearest has no account and no way to reset this passphrase. It is the only key to your journal — if you forget it, your entries cannot be recovered. Choose something memorable.</string>
+    <string name="setup_explainer">Dearest has no account and no way to reset a passphrase. Once set, it is the only key to your journal: if you forget it, your entries cannot be recovered. Choose something memorable.</string>
 
     <!-- Journal -->
     <string name="filter_all">All</string>
@@ -79,7 +75,6 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_summary">Match colors to your device\'s wallpaper</string>
     <string name="settings_dynamic_color_unavailable">Not available on this device</string>
-    <string name="settings_cat_lock">App lock</string>
     <string name="settings_lock_timeout">Auto-lock</string>
     <string name="settings_biometric">Unlock with fingerprint or face</string>
     <string name="settings_biometric_summary">Unlock without typing your passphrase</string>
@@ -245,4 +240,32 @@
         <item quantity="one">Notebook still contains %d entry</item>
         <item quantity="other">Notebook still contains %d entries</item>
     </plurals>
+
+    <!-- Optional passphrase -->
+    <string name="passphrase_set_title">Set passphrase</string>
+    <string name="passphrase_remove_title">Remove passphrase</string>
+    <string name="passphrase_remove_explainer">Your journal will open without asking for anything, so anyone using your unlocked phone can read it. It stays encrypted on this device. Consider creating an encrypted backup first.</string>
+    <string name="passphrase_set">Passphrase set</string>
+    <string name="passphrase_removed">Passphrase removed</string>
+    <string name="passphrase_card_title">Your journal isn\'t locked</string>
+    <string name="passphrase_card_message">Anyone using your unlocked phone can open it. A passphrase keeps it to yourself.</string>
+    <string name="passphrase_card_dismiss">Not now</string>
+    <string name="settings_set_passphrase_summary">Lock your journal so only you can open it</string>
+    <string name="settings_remove_passphrase_summary">Open your journal without a lock</string>
+    <string name="settings_needs_passphrase">Set a passphrase to use this</string>
+    <string name="error_passphrases_differ">The new passphrases don\'t match.</string>
+    <string name="error_passphrase_short">Use at least %1$d characters.</string>
+    <string name="error_current_passphrase_incorrect">Current passphrase is incorrect.</string>
+    <string name="error_passphrase_incorrect">Incorrect passphrase.</string>
+    <string name="error_passphrase_incorrect_wait">Incorrect passphrase. Too many attempts — please wait.</string>
+    <string name="error_too_many_attempts">Too many attempts. Please wait.</string>
+
+    <!-- The device key failed -->
+    <string name="cannot_open_heading">Can\'t open your journal</string>
+    <string name="cannot_open_message">This device\'s key for your journal isn\'t working. Try again, and restart your phone if it keeps happening. Starting over erases the journal on this device, after which you can restore a backup.</string>
+    <string name="cannot_open_retry">Try again</string>
+    <string name="cannot_open_start_over">Start over</string>
+    <string name="start_over_title">Erase this journal?</string>
+    <string name="start_over_message">Everything in the journal on this device will be deleted. Entries you haven\'t backed up can\'t be recovered.</string>
+    <string name="start_over_confirm">Erase</string>
 </resources>

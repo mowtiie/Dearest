@@ -35,8 +35,26 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        app:title="@string/settings_cat_lock"
+        app:title="@string/settings_cat_security"
         app:iconSpaceReserved="false">
+
+        <Preference
+            app:key="pref_set_passphrase"
+            app:iconSpaceReserved="false"
+            app:title="@string/passphrase_set_title"
+            app:summary="@string/settings_set_passphrase_summary" />
+
+        <Preference
+            app:key="pref_change_passphrase"
+            app:iconSpaceReserved="false"
+            app:title="@string/settings_change_passphrase"
+            app:summary="@string/settings_change_passphrase_summary" />
+
+        <Preference
+            app:key="pref_remove_passphrase"
+            app:iconSpaceReserved="false"
+            app:title="@string/passphrase_remove_title"
+            app:summary="@string/settings_remove_passphrase_summary" />
 
         <ListPreference
             app:key="pref_lock_timeout"
@@ -60,17 +78,6 @@
             app:iconSpaceReserved="false"
             app:title="@string/settings_lock_now"
             app:summary="@string/settings_lock_now_summary" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        app:title="@string/settings_cat_security"
-        app:iconSpaceReserved="false">
-
-        <Preference
-            app:key="pref_change_passphrase"
-            app:iconSpaceReserved="false"
-            app:title="@string/settings_change_passphrase"
-            app:summary="@string/settings_change_passphrase_summary" />
 
         <SwitchPreferenceCompat
             app:key="pref_privacy_screen"

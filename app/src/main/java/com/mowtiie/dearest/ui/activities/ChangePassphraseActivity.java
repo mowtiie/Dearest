@@ -1,8 +1,11 @@
 package com.mowtiie.dearest.ui.activities;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -14,11 +17,22 @@ import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.ui.LoadingDialog;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.ErrorField;
+import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.Arrays;
+
 public class ChangePassphraseActivity extends DearestActivity {
 
+    private static final String EXTRA_MODE = "com.dearest.extra.PASSPHRASE_MODE";
+
+    public static void open(Context context, Mode mode) {
+        context.startActivity(new Intent(context, ChangePassphraseActivity.class)
+                .putExtra(EXTRA_MODE, mode.name()));
+    }
+
+    private Mode mode = Mode.CHANGE;
     private ActivityChangePassphraseBinding binding;
     private ChangePassphraseViewModel viewModel;
     private LoadingDialog loadingDialog;
@@ -40,9 +54,13 @@ public class ChangePassphraseActivity extends DearestActivity {
 
         loadingDialog = new LoadingDialog(this);
 
+        String requested = getIntent().getStringExtra(EXTRA_MODE);
+        if (requested != null) mode = Mode.valueOf(requested);
+
         clearErrorOnEdit(binding.currentInput, binding.currentLayout);
         clearErrorOnEdit(binding.newInput, binding.newLayout);
         clearErrorOnEdit(binding.confirmInput, binding.confirmLayout);
+        applyMode();
 
         viewModel = new ViewModelProvider(this).get(ChangePassphraseViewModel.class);
         viewModel.busy().observe(this, this::applyBusy);
@@ -50,7 +68,10 @@ public class ChangePassphraseActivity extends DearestActivity {
         viewModel.error().observe(this, this::showError);
         viewModel.success().observe(this, ok -> {
             if (Boolean.TRUE.equals(ok)) {
-                Toast.makeText(this, R.string.change_pass_success, Toast.LENGTH_SHORT).show();
+                int done = mode == Mode.SET ? R.string.passphrase_set
+                        : mode == Mode.REMOVE ? R.string.passphrase_removed
+                        : R.string.change_pass_success;
+                Toast.makeText(this, done, Toast.LENGTH_SHORT).show();
                 finish();
             }
         });
@@ -69,7 +90,36 @@ public class ChangePassphraseActivity extends DearestActivity {
         binding.currentInput.setText("");
         binding.newInput.setText("");
         binding.confirmInput.setText("");
-        viewModel.change(current, next, confirm);
+        switch (mode) {
+            case SET:
+                Arrays.fill(current, '\0');
+                viewModel.set(next, confirm);
+                break;
+            case REMOVE:
+                Arrays.fill(next, '\0');
+                Arrays.fill(confirm, '\0');
+                viewModel.remove(current);
+                break;
+            default:
+                viewModel.change(current, next, confirm);
+        }
+    }
+
+    private void applyMode() {
+        if (mode == Mode.SET) {
+            binding.cpToolbar.setTitle(R.string.passphrase_set_title);
+            setTitle(R.string.passphrase_set_title);
+            binding.explainer.setText(R.string.setup_explainer);
+            binding.currentLayout.setVisibility(View.GONE);
+            binding.changeButton.setText(R.string.passphrase_set_title);
+        } else if (mode == Mode.REMOVE) {
+            binding.cpToolbar.setTitle(R.string.passphrase_remove_title);
+            setTitle(R.string.passphrase_remove_title);
+            binding.explainer.setText(R.string.passphrase_remove_explainer);
+            binding.newLayout.setVisibility(View.GONE);
+            binding.confirmLayout.setVisibility(View.GONE);
+            binding.changeButton.setText(R.string.passphrase_remove_title);
+        }
     }
 
     private void applyBusy(Boolean busy) {

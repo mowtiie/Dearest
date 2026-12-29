@@ -24,8 +24,13 @@ import com.mowtiie.dearest.display.PrivacyScreenGuard;
 import com.mowtiie.dearest.notification.ReminderScheduler;
 import com.mowtiie.dearest.security.BiometricGate;
 import com.mowtiie.dearest.security.KeyManager;
+import com.mowtiie.dearest.security.KeyManagerException;
+import com.mowtiie.dearest.security.LockoutTracker;
 import com.google.android.material.color.DynamicColors;
 import com.google.android.material.color.DynamicColorsOptions;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DearestApp extends Application implements DefaultLifecycleObserver {
 
@@ -39,6 +44,9 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
     private final MutableLiveData<Boolean> locked = new MutableLiveData<>(true);
     private final Runnable lockRunnable = this::lockNow;
     private boolean autoLockSuppressed;
+    private final ExecutorService keyExecutor = Executors.newSingleThreadExecutor();
+    private boolean opening;
+    private boolean openFailed;
 
     private KeyManager keyManager;
     private DearestRepository repository;
@@ -124,7 +132,66 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
         locked.setValue(false);
     }
 
+    /**
+     * Whether a person has to act before the journal opens. If not, which is the case without a
+     * passphrase, this opens it.
+     */
+    public boolean requiresUnlockScreen() {
+        if (keyManager.hasPassphrase() || openFailed) return true;
+        openWithoutPassphrase();
+        return false;
+    }
+
+    /** Tries again after the device key failed to open the journal. */
+    public void retryOpening() {
+        openFailed = false;
+        openWithoutPassphrase();
+    }
+
+    /** Erases a journal whose device key no longer works, and begins an empty one. */
+    public void startOver() {
+        if (opening || keyManager.hasPassphrase() || !openFailed) return;
+        keyManager.resetVault();
+        deleteDatabase(DearestDatabase.DB_NAME);
+        biometricGate.disable();
+        new LockoutTracker(this).reset();
+        retryOpening();
+    }
+
+    private void openWithoutPassphrase() {
+        if (opening) return;
+        opening = true;
+        keyExecutor.execute(() -> {
+            boolean ok = openWithDeviceKey();
+            mainHandler.post(() -> {
+                opening = false;
+                if (ok) {
+                    onUnlocked();
+                } else {
+                    openFailed = true;
+                    // Says "still locked" again, so the screen in front shows the problem.
+                    locked.setValue(true);
+                }
+            });
+        });
+    }
+
+    private boolean openWithDeviceKey() {
+        try {
+            if (keyManager.isUnlocked()) return true;
+            if (keyManager.isInitialized()) return keyManager.unlockWithDeviceKey();
+            // A journal whose key record is gone must not get a new key laid over it.
+            if (getDatabasePath(DearestDatabase.DB_NAME).exists()) return false;
+            keyManager.setupWithoutPassphrase();
+            return true;
+        } catch (KeyManagerException e) {
+            return false;
+        }
+    }
+
+    /** Does nothing without a passphrase, since there would be nothing to unlock with. */
     public void lockNow() {
+        if (!keyManager.hasPassphrase()) return;
         mainHandler.removeCallbacks(lockRunnable);
         repository.close();
         keyManager.lock();
@@ -153,7 +220,7 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
 
     @Override
     public void onStop(@NonNull LifecycleOwner owner) {
-        if (!keyManager.isUnlocked()) return;
+        if (!keyManager.isUnlocked() || !keyManager.hasPassphrase()) return;
         if (autoLockSuppressed) return;
 
         long timeout = getLockTimeoutMs();

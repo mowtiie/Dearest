@@ -33,43 +33,16 @@
             android:textColor="?attr/colorOnSurface"
             android:text="@string/unlock_heading" />
 
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/setup_explainer"
-            android:clickable="true"
-            android:focusable="true"
-            style="@style/Widget.Material3.CardView.Filled"
-            app:cardElevation="0dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="?attr/colorTertiaryContainer"
+        <TextView
+            android:id="@+id/cannot_open_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:padding="16dp"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <ImageView
-                    android:src="@drawable/ic_lightbulb"
-                    android:scaleType="centerCrop"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:contentDescription="@null"
-                    app:tint="?attr/colorOnTertiaryContainer" />
-
-                <com.google.android.material.textview.MaterialTextView
-                    android:text="@string/setup_explainer"
-                    android:textColor="?attr/colorOnTertiaryContainer"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"/>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/cannot_open_message"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/passphrase_layout"
@@ -82,24 +55,6 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/passphrase_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textPassword"
-                android:importantForAutofill="no" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/confirm_layout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/field_spacing"
-            android:hint="@string/unlock_hint_confirm"
-            android:visibility="gone"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/confirm_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
@@ -121,5 +76,15 @@
             android:layout_marginTop="8dp"
             android:text="@string/biometric_button"
             android:visibility="gone"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/start_over_button"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/cannot_open_start_over"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

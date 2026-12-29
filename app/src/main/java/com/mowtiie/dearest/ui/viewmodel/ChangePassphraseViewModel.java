@@ -7,9 +7,16 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.mowtiie.dearest.R;
+import com.mowtiie.dearest.security.KeyManagerException;
+import com.mowtiie.dearest.security.LockoutTracker;
+
 import java.util.Arrays;
 
+/** Sets, changes or removes the passphrase. Every method takes over and wipes its arrays. */
 public class ChangePassphraseViewModel extends DearestViewModel {
+
+    public enum Mode { SET, CHANGE, REMOVE }
 
     public enum ErrorField { CURRENT, NEW, CONFIRM }
 
@@ -18,8 +25,11 @@ public class ChangePassphraseViewModel extends DearestViewModel {
     private final MutableLiveData<ErrorField> errorField = new MutableLiveData<>();
     private final MutableLiveData<Boolean> success = new MutableLiveData<>(false);
 
+    private final LockoutTracker lockout;
+
     public ChangePassphraseViewModel(@NonNull Application application) {
         super(application);
+        lockout = new LockoutTracker(application);
     }
 
     public LiveData<Boolean>    busy()       { return busy; }
@@ -27,38 +37,100 @@ public class ChangePassphraseViewModel extends DearestViewModel {
     public LiveData<ErrorField> errorField() { return errorField; }
     public LiveData<Boolean>    success()    { return success; }
 
-    public void change(char[] current, char[] newPassphrase, char[] confirmation) {
+    public void set(char[] newPassphrase, char[] confirmation) {
         error.setValue(null);
-
-        if (!Arrays.equals(newPassphrase, confirmation)) {
-            wipe(current); wipe(newPassphrase); wipe(confirmation);
-            emitError(ErrorField.CONFIRM, "The new passphrases don't match.");
-            return;
-        }
-        if (newPassphrase.length < UnlockViewModel.MIN_PASSPHRASE_LENGTH) {
-            wipe(current); wipe(newPassphrase); wipe(confirmation);
-            emitError(ErrorField.NEW, "Use at least " + UnlockViewModel.MIN_PASSPHRASE_LENGTH + " characters.");
+        if (!acceptable(newPassphrase, confirmation)) {
+            wipe(newPassphrase);
+            wipe(confirmation);
             return;
         }
         wipe(confirmation);
+        run(() -> {
+            keyManager().setPassphrase(newPassphrase);
+            return true;
+        });
+    }
 
+    public void change(char[] current, char[] newPassphrase, char[] confirmation) {
+        error.setValue(null);
+        if (!acceptable(newPassphrase, confirmation)) {
+            wipe(current);
+            wipe(newPassphrase);
+            wipe(confirmation);
+            return;
+        }
+        wipe(confirmation);
+        run(() -> keyManager().changePassphrase(current, newPassphrase));
+    }
+
+    /** Guesses here count towards the same wait as guesses on the unlock screen. */
+    public void remove(char[] current) {
+        error.setValue(null);
+        if (lockout.isLockedOut()) {
+            wipe(current);
+            emitError(ErrorField.CURRENT, string(R.string.error_too_many_attempts));
+            return;
+        }
+        run(() -> {
+            boolean removed = keyManager().removePassphrase(current);
+            if (removed) {
+                app().biometricGate().disable();
+                lockout.reset();
+            } else {
+                lockout.recordFailure();
+            }
+            return removed;
+        });
+    }
+
+    private interface KeyWork {
+        /** @return false if the current passphrase was wrong. */
+        boolean run();
+    }
+
+    private void run(KeyWork work) {
         busy.setValue(true);
         io.execute(() -> {
-            boolean ok = keyManager().changePassphrase(current, newPassphrase);
+            Boolean ok = null;
+            try {
+                ok = work.run();
+            } catch (KeyManagerException failed) {
+                // The old passphrase, or lack of one, is still in force.
+            }
+            Boolean result = ok;
             main.post(() -> {
                 busy.setValue(false);
-                if (ok) {
+                if (result == null) {
+                    emitError(ErrorField.CURRENT, string(R.string.error_generic));
+                } else if (result) {
                     success.setValue(true);
                 } else {
-                    emitError(ErrorField.CURRENT, "Current passphrase is incorrect.");
+                    emitError(ErrorField.CURRENT, string(R.string.error_current_passphrase_incorrect));
                 }
             });
         });
     }
 
+    private boolean acceptable(char[] newPassphrase, char[] confirmation) {
+        if (!Arrays.equals(newPassphrase, confirmation)) {
+            emitError(ErrorField.CONFIRM, string(R.string.error_passphrases_differ));
+            return false;
+        }
+        if (newPassphrase.length < UnlockViewModel.MIN_PASSPHRASE_LENGTH) {
+            emitError(ErrorField.NEW, getApplication().getString(
+                    R.string.error_passphrase_short, UnlockViewModel.MIN_PASSPHRASE_LENGTH));
+            return false;
+        }
+        return true;
+    }
+
     private void emitError(ErrorField field, String message) {
         errorField.setValue(field);
         error.setValue(message);
+    }
+
+    private String string(int res) {
+        return getApplication().getString(res);
     }
 
     private static void wipe(@Nullable char[] array) {

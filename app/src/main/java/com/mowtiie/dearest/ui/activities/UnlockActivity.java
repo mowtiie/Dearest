@@ -21,8 +21,8 @@ import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.databinding.ActivityUnlockBinding;
 import com.mowtiie.dearest.security.BiometricGate;
 import com.mowtiie.dearest.ui.LoadingDialog;
+import com.mowtiie.dearest.ui.SecureDialogBuilder;
 import com.mowtiie.dearest.ui.viewmodel.UnlockViewModel;
-import com.mowtiie.dearest.ui.viewmodel.UnlockViewModel.Mode;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -39,7 +39,7 @@ public class UnlockActivity extends DearestActivity {
     private UnlockViewModel viewModel;
     private LoadingDialog loadingDialog;
 
-    private Mode mode = Mode.UNLOCK;
+    private boolean cannotOpen;
     private CountDownTimer lockoutTimer;
     private boolean autoPromptedBiometric;
 
@@ -53,35 +53,65 @@ public class UnlockActivity extends DearestActivity {
         loadingDialog = new LoadingDialog(this);
 
         clearErrorOnEdit(binding.passphraseInput, binding.passphraseLayout);
-        clearErrorOnEdit(binding.confirmInput, binding.confirmLayout);
 
         viewModel = new ViewModelProvider(this).get(UnlockViewModel.class);
-        viewModel.mode().observe(this, this::applyMode);
         viewModel.busy().observe(this, this::applyBusy);
         viewModel.error().observe(this, this::showError);
         viewModel.lockoutRemainingMs().observe(this, this::applyLockout);
 
+        // Without a passphrase, this screen only appears when the device key failed.
+        cannotOpen = !DearestApp.from(this).keyManager().hasPassphrase();
+
         DearestApp.from(this).lockState().observe(this, locked -> {
-            if (Boolean.FALSE.equals(locked)) finish();
+            if (Boolean.FALSE.equals(locked)) {
+                finish();
+            } else {
+                setCannotOpenButtons(true);
+            }
         });
 
         binding.primaryButton.setOnClickListener(v -> submit());
         binding.biometricButton.setOnClickListener(v -> tryBiometricUnlock());
+        binding.startOverButton.setOnClickListener(v -> confirmStartOver());
+        if (cannotOpen) {
+            showCannotOpen();
+        } else {
+            offerBiometric();
+        }
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { moveTaskToBack(true); }
         });
     }
 
-    private void applyMode(Mode m) {
-        this.mode = m;
-        boolean setup = (m == Mode.SETUP);
-        binding.confirmLayout.setVisibility(setup ? View.VISIBLE : View.GONE);
-        binding.setupExplainer.setVisibility(setup ? View.VISIBLE : View.GONE);
-        binding.heading.setText(setup ? R.string.unlock_heading_setup : R.string.unlock_heading);
-        binding.primaryButton.setText(setup ? R.string.unlock_action_create : R.string.unlock_action_unlock);
+    private void showCannotOpen() {
+        binding.heading.setText(R.string.cannot_open_heading);
+        binding.cannotOpenMessage.setVisibility(View.VISIBLE);
+        binding.passphraseLayout.setVisibility(View.GONE);
+        binding.primaryButton.setText(R.string.cannot_open_retry);
+        binding.startOverButton.setVisibility(View.VISIBLE);
+    }
 
-        boolean biometricUsable = !setup && biometricUsable();
+    private void setCannotOpenButtons(boolean enabled) {
+        if (!cannotOpen) return;
+        binding.primaryButton.setEnabled(enabled);
+        binding.startOverButton.setEnabled(enabled);
+    }
+
+    private void confirmStartOver() {
+        new SecureDialogBuilder(this)
+                .setTitle(R.string.start_over_title)
+                .setMessage(R.string.start_over_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.start_over_confirm, (d, w) -> {
+                    setCannotOpenButtons(false);
+                    DearestApp.from(this).startOver();
+                })
+                .show();
+    }
+
+    private void offerBiometric() {
+        boolean biometricUsable = biometricUsable();
         binding.biometricButton.setVisibility(biometricUsable ? View.VISIBLE : View.GONE);
         if (biometricUsable && !autoPromptedBiometric) {
             autoPromptedBiometric = true;
@@ -152,7 +182,6 @@ public class UnlockActivity extends DearestActivity {
         }
         binding.primaryButton.setEnabled(!b);
         binding.passphraseInput.setEnabled(!b);
-        binding.confirmInput.setEnabled(!b);
     }
 
     private void showError(@Nullable String message) {
@@ -182,34 +211,21 @@ public class UnlockActivity extends DearestActivity {
     }
 
     private void submit() {
+        if (cannotOpen) {
+            setCannotOpenButtons(false);
+            DearestApp.from(this).retryOpening();
+            return;
+        }
         binding.passphraseLayout.setError(null);
-        binding.confirmLayout.setError(null);
 
         char[] passphrase = extractChars(binding.passphraseInput.getText());
         binding.passphraseInput.setText("");
 
         if (passphrase.length == 0) {
-            wipe(passphrase);
-            if (mode == Mode.SETUP) {
-                binding.confirmInput.setText("");
-            }
             binding.passphraseLayout.setError(getString(R.string.unlock_error_empty_passphrase));
             return;
         }
-
-        if (mode == Mode.SETUP) {
-            char[] confirmation = extractChars(binding.confirmInput.getText());
-            binding.confirmInput.setText("");
-            if (confirmation.length == 0) {
-                wipe(passphrase);
-                wipe(confirmation);
-                binding.confirmLayout.setError(getString(R.string.unlock_error_empty_confirm));
-                return;
-            }
-            viewModel.setup(passphrase, confirmation);
-        } else {
-            viewModel.unlock(passphrase);
-        }
+        viewModel.unlock(passphrase);
     }
 
     private static void clearErrorOnEdit(TextInputEditText field, TextInputLayout layout) {
@@ -225,10 +241,6 @@ public class UnlockActivity extends DearestActivity {
         char[] out = new char[editable.length()];
         editable.getChars(0, editable.length(), out, 0);
         return out;
-    }
-
-    private static void wipe(char[] array) {
-        java.util.Arrays.fill(array, '\0');
     }
 
     @Override

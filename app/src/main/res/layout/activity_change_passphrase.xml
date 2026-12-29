@@ -33,6 +33,7 @@
             android:padding="@dimen/screen_margin">
 
             <TextView
+                android:id="@+id/explainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/change_pass_explainer"
