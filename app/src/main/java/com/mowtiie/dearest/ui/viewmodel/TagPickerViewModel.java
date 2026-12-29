@@ -12,142 +12,61 @@ import com.mowtiie.dearest.data.model.Tag;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
+/** The tags offered while writing, narrowed by a search. Which are chosen belongs to the editor. */
 public class TagPickerViewModel extends DearestViewModel {
 
-    public enum Sort { NAME_ASC, NAME_DESC }
+    public static final class Matches {
+        public final List<Tag> tags;
+        /** The searched name, if no tag is called exactly that; otherwise null. */
+        @Nullable public final String newName;
+
+        private Matches(List<Tag> tags, @Nullable String newName) {
+            this.tags = tags;
+            this.newName = newName;
+        }
+    }
 
     private final LiveData<List<Tag>> allTags;
     private final MutableLiveData<String> query = new MutableLiveData<>("");
-    private final MutableLiveData<Sort> sort = new MutableLiveData<>(Sort.NAME_ASC);
-    private final MutableLiveData<Set<String>> selectedIds = new MutableLiveData<>(new HashSet<>());
-    private final MediatorLiveData<List<Tag>> visibleTags = new MediatorLiveData<>();
-
-    private boolean initialSelectionApplied;
-    private List<String> pendingInitialNames = Collections.emptyList();
-    /** Name of a tag just created here; it is selected once the refreshed tag list contains it. */
-    private String pendingSelectName;
+    private final MediatorLiveData<Matches> matches = new MediatorLiveData<>();
 
     public TagPickerViewModel(@NonNull Application application) {
         super(application);
         allTags = repository().observeTags();
-
-        visibleTags.addSource(allTags, tags -> {
-            applyInitialSelectionIfNeeded(tags);
-            selectPendingTag(tags);
-            recompute();
-        });
-        visibleTags.addSource(query, q -> recompute());
-        visibleTags.addSource(sort, s -> recompute());
+        matches.addSource(allTags, tags -> recompute());
+        matches.addSource(query, q -> recompute());
     }
 
-    public void setInitialSelection(List<String> names) {
-        this.pendingInitialNames = names;
-        applyInitialSelectionIfNeeded(allTags.getValue());
+    public LiveData<Matches> matches() {
+        return matches;
     }
-
-    public LiveData<List<Tag>>     visibleTags() { return visibleTags; }
-    public LiveData<Set<String>>   selectedIds() { return selectedIds; }
-    public LiveData<Sort>          sort()        { return sort; }
 
     public void setQuery(@Nullable String q) {
-        String v = (q == null) ? "" : q;
+        String v = (q == null) ? "" : q.trim();
         if (!v.equals(query.getValue())) query.setValue(v);
     }
 
-    public void setSort(Sort s) {
-        if (s != null && s != sort.getValue()) sort.setValue(s);
-    }
-
-    public void toggle(String tagId) {
-        Set<String> current = selectedIds.getValue();
-        Set<String> next = new HashSet<>(current == null ? Collections.emptySet() : current);
-        if (!next.remove(tagId)) {
-            next.add(tagId);
-        }
-        selectedIds.setValue(next);
-    }
-
-    public void createTag(String name) {
-        String trimmed = name == null ? "" : name.trim();
-        if (trimmed.isEmpty()) return;
-        repository().createTag(trimmed, (ok, error) -> {
-            if (!ok) return;
-            pendingSelectName = trimmed;
-            selectPendingTag(allTags.getValue());
-        });
-    }
-
-    public List<String> selectedNames() {
-        List<Tag> tags = allTags.getValue();
-        Set<String> ids = selectedIds.getValue();
-        List<String> names = new ArrayList<>();
-        if (tags != null && ids != null) {
-            for (Tag t : tags) {
-                if (ids.contains(t.getId())) names.add(t.getName());
-            }
-        }
-        return names;
-    }
-
-    private void selectPendingTag(@Nullable List<Tag> tags) {
-        if (pendingSelectName == null || tags == null) return;
-        for (Tag t : tags) {
-            if (t.getName().equalsIgnoreCase(pendingSelectName)) {
-                pendingSelectName = null;
-                selectNewly(t.getId());
-                return;
-            }
-        }
-    }
-
-    private void selectNewly(String tagId) {
-        Set<String> current = selectedIds.getValue();
-        Set<String> next = new HashSet<>(current == null ? Collections.emptySet() : current);
-        next.add(tagId);
-        selectedIds.setValue(next);
-    }
-
-    private void applyInitialSelectionIfNeeded(@Nullable List<Tag> tags) {
-        if (initialSelectionApplied || tags == null) return;
-        initialSelectionApplied = true;
-        Set<String> ids = new HashSet<>();
-        for (Tag t : tags) {
-            for (String name : pendingInitialNames) {
-                if (t.getName().equalsIgnoreCase(name)) {
-                    ids.add(t.getId());
-                    break;
-                }
-            }
-        }
-        selectedIds.setValue(ids);
+    /** Creates the tag now, so it stays even if the entry it was made for is never saved. */
+    public void createTag(@NonNull String name) {
+        repository().createTag(name, null);
     }
 
     private void recompute() {
-        List<Tag> base = allTags.getValue();
-        if (base == null) {
-            visibleTags.setValue(Collections.emptyList());
-            return;
+        List<Tag> all = allTags.getValue();
+        if (all == null) all = Collections.emptyList();
+        String q = query.getValue() == null ? "" : query.getValue();
+        String needle = q.toLowerCase(Locale.getDefault());
+
+        List<Tag> found = new ArrayList<>();
+        boolean exact = false;
+        for (Tag t : all) {
+            if (t.getName().equalsIgnoreCase(q)) exact = true;
+            if (t.getName().toLowerCase(Locale.getDefault()).contains(needle)) found.add(t);
         }
-        String q = query.getValue();
-        List<Tag> out = new ArrayList<>();
-        if (q == null || q.trim().isEmpty()) {
-            out.addAll(base);
-        } else {
-            String needle = q.trim().toLowerCase(Locale.getDefault());
-            for (Tag t : base) {
-                if (t.getName().toLowerCase(Locale.getDefault()).contains(needle)) out.add(t);
-            }
-        }
-        if (sort.getValue() == Sort.NAME_DESC) {
-            Collections.sort(out, (a, b) -> b.getName().compareToIgnoreCase(a.getName()));
-        } else {
-            Collections.sort(out, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
-        }
-        visibleTags.setValue(out);
+        Collections.sort(found, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        matches.setValue(new Matches(found, q.isEmpty() || exact ? null : q));
     }
 }

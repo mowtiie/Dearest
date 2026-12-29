@@ -69,7 +69,6 @@
     <string name="editor_delete">Delete</string>
     <string name="editor_delete_confirm_title">Delete this entry?</string>
     <string name="editor_delete_confirm_message">This entry will be deleted. You can undo it right away, but not later.</string>
-    <string name="editor_notebook_hint">Notebook</string>
     <string name="editor_title_new">New entry</string>
     <string name="editor_title_edit">Edit entry</string>
 
@@ -218,21 +217,19 @@
     <string name="empty_kaomoji_journal" translatable="false">(｡•̀ᴗ•́)و</string>
     <string name="empty_kaomoji_notebooks" translatable="false">(・_・;)</string>
     <string name="empty_kaomoji_tags" translatable="false">(＾▽＾)</string>
-    <string name="empty_kaomoji_tag_picker" translatable="false">( ´ ▽ ｀ )ﾉ</string>
     <string name="empty_kaomoji_calendar_day" translatable="false">(´・ω・｀)</string>
 
     <!-- Tags -->
-    <string name="editor_add_tag">Add tag</string>
-    <string name="editor_tags_label">Tags</string>
     <string name="tag_name_hint">Tag name</string>
     <string name="tags_empty">No tags yet. Tap + to create one.</string>
     <string name="rename_tag_title">Rename tag</string>
     <string name="add_tag_title">New tag</string>
     <string name="action_add_tag">Add tag</string>
-    <string name="tag_picker_title">Select tags</string>
     <string name="tag_picker_search_hint">Search tags</string>
-    <string name="tag_picker_empty">No tags yet — tap + to create one</string>
-    <string name="action_done">Done</string>
+    <string name="tag_picker_empty">No tags yet. Type a name to create one.</string>
+    <string name="tag_picker_create">Create “%1$s”</string>
+    <string name="editor_details_separator" translatable="false">" · "</string>
+    <string name="editor_tags_separator" translatable="false">", "</string>
     <string name="delete_tag_title">Delete tag?</string>
     <string name="delete_tag_message">“%1$s” will be removed from every entry that has it — your entries themselves won\'t be touched.</string>
     <string name="cd_delete_tag">Delete tag</string>

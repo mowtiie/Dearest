@@ -20,6 +20,7 @@ import com.mowtiie.dearest.data.model.DeletedEntry;
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.data.model.Tag;
+import com.mowtiie.dearest.data.model.TaggedEntry;
 import com.mowtiie.dearest.security.KeyManager;
 
 import net.zetetic.database.sqlcipher.SQLiteDatabase;
@@ -155,6 +156,20 @@ public final class DearestRepository {
 
     public LiveData<Entry> observeEntry(String entryId) {
         return observe(ENTRIES, null, d -> entryDao.getById(d, entryId));
+    }
+
+    /**
+     * An entry and its tags, for the editor. Null while the journal is closed and again as a
+     * value once it opens, so a screen restored before then still gets its entry.
+     */
+    public LiveData<TaggedEntry> observeTaggedEntry(String entryId) {
+        return observe(ENTRIES, null, d -> {
+            Entry entry = entryDao.getById(d, entryId);
+            if (entry == null) return null;
+            List<String> tagNames = new ArrayList<>();
+            for (Tag t : tagDao.getTagsForEntry(d, entryId)) tagNames.add(t.getName());
+            return new TaggedEntry(entry, tagNames);
+        });
     }
 
     public LiveData<List<Entry>> observeSearch(String rawQuery) {

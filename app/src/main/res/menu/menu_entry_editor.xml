@@ -3,16 +3,27 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_notebook"
+        android:icon="@drawable/ic_notebook_outlined"
+        android:title="@string/filter_notebook_label"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_tags"
+        android:icon="@drawable/ic_tags_outlined"
+        android:title="@string/filter_tags_label"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/action_share"
-        android:icon="@drawable/ic_share"
         android:title="@string/editor_share"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/action_delete"
-        android:icon="@drawable/ic_delete"
-        android:iconTint="?attr/colorOnSurfaceVariant"
         android:title="@string/editor_delete"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="never" />
 
 </menu>

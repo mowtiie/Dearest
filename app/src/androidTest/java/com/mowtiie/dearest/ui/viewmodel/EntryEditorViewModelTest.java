@@ -226,6 +226,42 @@ public class EntryEditorViewModelTest {
         assertNotNull(onlyEntry());
     }
 
+    // ---- Restored before the journal is open ---------------------------------------------------
+
+    @Test
+    public void closingBeforeTheEntryHasLoadedLeavesItAlone() {
+        seed("e-1", "title", "tag");
+        t.lock();
+        onMain(() -> vm.init("e-1", null));
+
+        onMain(() -> vm.ensureNotebook(Collections.singletonList(
+                new Notebook("other", "o", null, 0, 1L))));
+        onMain(() -> vm.save("", ""));
+        t.open();
+        TestRepository.settle();
+
+        assertEquals("title", t.getEntry("e-1").getTitle());
+        assertEquals(nb, t.getEntry("e-1").getNotebookId());
+        assertEquals(100L, t.getEntry("e-1").getCreatedAt());
+        assertEquals(Collections.singletonList("tag"), t.getTagNames("e-1"));
+    }
+
+    @Test
+    public void anEntryOpenedBeforeTheJournalLoadsOnceItOpens() {
+        seed("e-1", "title", "tag");
+        t.lock();
+        onMain(() -> vm.init("e-1", null));
+        TestRepository.settle();
+        assertNull(vm.entry().getValue());
+
+        t.open();
+
+        TestRepository.await("entry loads", () -> vm.entry().getValue() != null);
+        assertEquals("title", vm.entry().getValue().getTitle());
+        assertEquals(nb, vm.notebookId().getValue());
+        assertEquals(Collections.singletonList("tag"), vm.tagNames().getValue());
+    }
+
     // ---- Delete and undo ---------------------------------------------------------------------
 
     @Test

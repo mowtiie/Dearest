@@ -66,7 +66,8 @@ public final class InsetsUtil {
         final int tl = topBar.getPaddingLeft(), tt = topBar.getPaddingTop(),
                 tr = topBar.getPaddingRight(), tb = topBar.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(container, (v, wi) -> {
-            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars());
+            // The keyboard too, so what is being typed stays above it.
+            Insets s = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             topBar.setPadding(tl, tt + s.top, tr, tb);
             v.setPadding(cl, ct, cr, cb + s.bottom);
             return WindowInsetsCompat.CONSUMED;

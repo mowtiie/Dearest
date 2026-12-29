@@ -7,10 +7,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
-import com.mowtiie.dearest.data.model.Tag;
+import com.mowtiie.dearest.data.model.TaggedEntry;
 import com.mowtiie.dearest.data.repository.DearestRepository;
 
 import java.util.ArrayList;
@@ -28,8 +29,9 @@ public class EntryEditorViewModel extends DearestViewModel {
     private final MutableLiveData<String> notebookId = new MutableLiveData<>();
     private final MutableLiveData<List<String>> tagNames = new MutableLiveData<>(Collections.emptyList());
     private final LiveData<List<Notebook>> notebooks;
-    private final LiveData<List<Tag>> allTags;
 
+    private final Observer<TaggedEntry> onLoaded = this::load;
+    private LiveData<TaggedEntry> loading;
     private boolean initialized;
     private String entryId;
     private Entry original;
@@ -43,7 +45,6 @@ public class EntryEditorViewModel extends DearestViewModel {
     public EntryEditorViewModel(@NonNull Application application, DearestRepository repository) {
         super(application, repository);
         notebooks = repository().observeNotebooks();
-        allTags = repository().observeTags();
     }
 
     public void init(@Nullable String existingEntryId, @Nullable String targetNotebookId) {
@@ -55,20 +56,27 @@ public class EntryEditorViewModel extends DearestViewModel {
             entry.setValue(null);
             notebookId.setValue(targetNotebookId);
         } else {
-            repository().getEntry(existingEntryId, loaded -> {
-                original = loaded;
-                if (loaded != null) {
-                    notebookId.setValue(loaded.getNotebookId());
-                }
-                entry.setValue(loaded);
-            });
-            repository().getTagsForEntry(existingEntryId, loadedTags -> {
-                List<String> names = new ArrayList<>();
-                for (Tag t : loadedTags) names.add(t.getName());
-                originalTagNames = names;
-                tagNames.setValue(names);
-            });
+            loading = repository().observeTaggedEntry(existingEntryId);
+            loading.observeForever(onLoaded);
         }
+    }
+
+    /** Takes the first copy of the entry that arrives, which is only once the journal is open. */
+    private void load(@Nullable TaggedEntry loaded) {
+        if (loaded == null) return;
+        loading.removeObserver(onLoaded);
+        loading = null;
+        original = loaded.entry;
+        originalTagNames = loaded.tagNames;
+        tagNames.setValue(new ArrayList<>(loaded.tagNames));
+        notebookId.setValue(loaded.entry.getNotebookId());
+        entry.setValue(loaded.entry);
+    }
+
+    @Override
+    protected void onCleared() {
+        if (loading != null) loading.removeObserver(onLoaded);
+        super.onCleared();
     }
 
     public LiveData<Entry>          entry()      { return entry; }
@@ -76,15 +84,21 @@ public class EntryEditorViewModel extends DearestViewModel {
     public LiveData<String>         notebookId() { return notebookId; }
     public LiveData<List<Notebook>> notebooks()  { return notebooks; }
     public LiveData<List<String>>   tagNames()   { return tagNames; }
-    public LiveData<List<Tag>>      allTags()    { return allTags; }
 
     public boolean isNew() {
         return entryId == null;
     }
 
+    /** The id of the entry being edited, which a new one gets when it is first saved. */
+    @Nullable
+    public String entryId() {
+        return entryId;
+    }
+
     /** A new entry opened without a notebook goes into the first one, so it is never dropped on save. */
     public void ensureNotebook(@Nullable List<Notebook> available) {
-        if (notebookId.getValue() == null && available != null && !available.isEmpty()) {
+        // An existing entry brings its own notebook when it loads.
+        if (isNew() && notebookId.getValue() == null && available != null && !available.isEmpty()) {
             notebookId.setValue(available.get(0).getId());
         }
     }
@@ -115,10 +129,6 @@ public class EntryEditorViewModel extends DearestViewModel {
         tagNames.setValue(next);
     }
 
-    public void setTags(List<String> names) {
-        tagNames.setValue(new ArrayList<>(names));
-    }
-
     public void save(String title, String body) {
         persist(title, body);
         finished.setValue(true);
@@ -126,11 +136,13 @@ public class EntryEditorViewModel extends DearestViewModel {
 
     /** Saves without closing the editor. Safe to call repeatedly; no-ops when nothing changed. */
     public void autosave(String title, String body) {
-        if (!isNew() && original == null) return;
         persist(title, body);
     }
 
     private void persist(String title, String body) {
+        // Until an existing entry has loaded, the fields do not hold it and must not replace it.
+        if (!isNew() && original == null) return;
+
         String t = normalize(title);
         String b = normalize(body);
         String nb = notebookId.getValue();
@@ -147,17 +159,15 @@ public class EntryEditorViewModel extends DearestViewModel {
             toSave = Entry.createNew(nb, t, b);
             entryId = toSave.getId();
         } else {
-            boolean notebookChanged = original != null && !equal(original.getNotebookId(), nb);
+            boolean notebookChanged = !equal(original.getNotebookId(), nb);
             boolean tagsChanged = !sameTags(originalTagNames, tags);
-            if (original != null && !notebookChanged && !tagsChanged
+            if (!notebookChanged && !tagsChanged
                     && equal(original.getTitle(), t) && equal(original.getBody(), b)) {
                 return;
             }
             long now = System.currentTimeMillis();
-            toSave = (original != null)
-                    ? new Entry(entryId, nb != null ? nb : original.getNotebookId(), t, b,
-                            original.getCreatedAt(), now)
-                    : new Entry(entryId, nb, t, b, now, now);
+            toSave = new Entry(entryId, nb != null ? nb : original.getNotebookId(), t, b,
+                    original.getCreatedAt(), now);
         }
         original = toSave;
         originalTagNames = tags;

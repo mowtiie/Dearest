@@ -5,33 +5,28 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.google.android.material.chip.Chip;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.databinding.FragmentEntryEditorBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
-import com.mowtiie.dearest.ui.activities.TagPickerActivity;
 import com.mowtiie.dearest.ui.viewmodel.EntryEditorViewModel;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -47,6 +42,7 @@ public class EntryEditorFragment extends Fragment {
     private static final String ARG_ENTRY_ID = "entryId";
     private static final String ARG_NOTEBOOK_ID = "notebookId";
     private static final String ARG_STANDALONE = "standalone";
+    private static final String STATE_ENTRY_ID = "savedEntryId";
     private static final long AUTOSAVE_DELAY_MS = 2000L;
 
     /**
@@ -69,16 +65,8 @@ public class EntryEditorFragment extends Fragment {
 
     private final Handler autosaveHandler = new Handler(Looper.getMainLooper());
     private final Runnable autosaveRunnable = this::autosave;
-    private final List<String> notebookIdsForDropdown = new ArrayList<>();
     private boolean shouldPopulate;
     private boolean finishing;
-
-    private final ActivityResultLauncher<Intent> tagPickerLauncher =
-            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() != android.app.Activity.RESULT_OK) return;
-                List<String> names = TagPickerActivity.extractResult(result.getData());
-                if (names != null && viewModel != null) viewModel.setTags(names);
-            });
 
     @Nullable
     @Override
@@ -105,7 +93,10 @@ public class EntryEditorFragment extends Fragment {
         binding.editorToolbar.setOnMenuItemClickListener(this::onMenuItemSelected);
 
         viewModel = new ViewModelProvider(this).get(EntryEditorViewModel.class);
-        viewModel.init(args.getString(ARG_ENTRY_ID), args.getString(ARG_NOTEBOOK_ID));
+        // A new entry that was already autosaved must be reopened, not written a second time.
+        String savedId = savedInstanceState == null ? null : savedInstanceState.getString(STATE_ENTRY_ID);
+        viewModel.init(savedId != null ? savedId : args.getString(ARG_ENTRY_ID),
+                args.getString(ARG_NOTEBOOK_ID));
         binding.editorToolbar.setTitle(viewModel.isNew() ? R.string.editor_title_new : R.string.editor_title_edit);
         updateMenu();
 
@@ -132,15 +123,15 @@ public class EntryEditorFragment extends Fragment {
 
         viewModel.notebooks().observe(getViewLifecycleOwner(), notebooks -> {
             viewModel.ensureNotebook(notebooks);
-            bindNotebookDropdown();
+            showDetails();
         });
         viewModel.notebookId().observe(getViewLifecycleOwner(), id -> {
-            bindNotebookDropdown();
+            showDetails();
             scheduleAutosave();
         });
 
         viewModel.tagNames().observe(getViewLifecycleOwner(), names -> {
-            renderTagChips(names);
+            showDetails();
             scheduleAutosave();
         });
 
@@ -158,6 +149,12 @@ public class EntryEditorFragment extends Fragment {
         Fragment parent = getParentFragment();
         if (parent instanceof Host) return (Host) parent;
         return requireActivity() instanceof Host ? (Host) requireActivity() : null;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (viewModel != null) outState.putString(STATE_ENTRY_ID, viewModel.entryId());
     }
 
     @Override
@@ -192,69 +189,30 @@ public class EntryEditorFragment extends Fragment {
         viewModel.save(binding.editorTitle.getText().toString(), binding.editorBody.getText().toString());
     }
 
-    private void bindNotebookDropdown() {
+    /** The line under the title: the notebook, then any tags. */
+    private void showDetails() {
         if (binding == null) return;
+        StringBuilder details = new StringBuilder();
         List<Notebook> notebooks = viewModel.notebooks().getValue();
         String currentId = viewModel.notebookId().getValue();
-        if (notebooks == null) return;
-
-        notebookIdsForDropdown.clear();
-        List<String> names = new ArrayList<>();
-        String currentName = null;
-        String currentDescription = null;
-        for (Notebook n : notebooks) {
-            notebookIdsForDropdown.add(n.getId());
-            names.add(n.getName());
-            if (n.getId().equals(currentId)) {
-                currentName = n.getName();
-                currentDescription = n.getDescription();
+        if (notebooks != null) {
+            for (Notebook n : notebooks) {
+                if (n.getId().equals(currentId)) details.append(n.getName());
             }
         }
-
-        binding.notebookDropdown.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, names));
-        binding.notebookDropdown.setOnItemClickListener((parent, v, position, id) -> viewModel.setNotebook(notebookIdsForDropdown.get(position)));
-
-        binding.notebookDropdown.setText(currentName, false);
-
-        boolean hasDescription = currentDescription != null && !currentDescription.trim().isEmpty();
-        binding.notebookDescriptionHint.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
-        if (hasDescription) binding.notebookDescriptionHint.setText(currentDescription);
-    }
-
-    private void renderTagChips(@Nullable List<String> tagNames) {
-        if (binding == null) return;
-        binding.tagChipGroup.removeAllViews();
-        if (tagNames != null) {
-            for (String name : tagNames) {
-                Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, binding.tagChipGroup, false);
-                chip.setText(name);
-                chip.setChipIconResource(R.drawable.ic_tag);
-                chip.setChipIconTintResource(R.color.md_theme_onSurface);
-                chip.setChipIconVisible(true);
-                chip.setCloseIconVisible(true);
-                chip.setOnCloseIconClickListener(v -> viewModel.removeTag(name));
-                binding.tagChipGroup.addView(chip);
-            }
+        List<String> tags = viewModel.tagNames().getValue();
+        if (tags != null && !tags.isEmpty()) {
+            if (details.length() > 0) details.append(getString(R.string.editor_details_separator));
+            details.append(TextUtils.join(getString(R.string.editor_tags_separator), tags));
         }
-        binding.tagChipGroup.addView(createAddTagChip());
+        binding.editorDetails.setText(details);
     }
 
-    private Chip createAddTagChip() {
-        Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_tag_chip, binding.tagChipGroup, false);
-        chip.setText(R.string.editor_add_tag);
-        chip.setChipIconResource(R.drawable.ic_add);
-        chip.setChipIconTintResource(R.color.md_theme_onSurface);
-        chip.setChipIconVisible(true);
-        chip.setCloseIconVisible(false);
-        chip.setOnClickListener(v -> openTagPicker());
-        return chip;
-    }
-
-    private void openTagPicker() {
-        List<String> current = viewModel.tagNames().getValue();
-        Intent intent = TagPickerActivity.createIntent(requireContext(),
-                current != null ? current : Collections.emptyList());
-        tagPickerLauncher.launch(intent);
+    private void showSheet(BottomSheetDialogFragment sheet, String tag) {
+        // A double tap must not stack two of them.
+        if (getChildFragmentManager().findFragmentByTag(tag) == null) {
+            sheet.showNow(getChildFragmentManager(), tag);
+        }
     }
 
     private void scheduleAutosave() {
@@ -282,6 +240,14 @@ public class EntryEditorFragment extends Fragment {
 
     private boolean onMenuItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.action_notebook) {
+            showSheet(new NotebookPickerBottomSheet(), NotebookPickerBottomSheet.TAG);
+            return true;
+        }
+        if (id == R.id.action_tags) {
+            showSheet(new TagPickerBottomSheet(), TagPickerBottomSheet.TAG);
+            return true;
+        }
         if (id == R.id.action_share) {
             shareEntry();
             return true;

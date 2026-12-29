@@ -239,11 +239,13 @@ public class MainActivity extends DearestActivity {
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, wi) -> {
             Insets bars = wi.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
+            // Wide screens edit entries here, beside the list, so the keyboard counts too.
+            int bottom = Math.max(bars.bottom, wi.getInsets(WindowInsetsCompat.Type.ime()).bottom);
             // The rail already covers the edge it stands on.
             boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             boolean rail = binding.navRail != null;
             appBar.setPadding(0, bars.top, 0, 0);
-            v.setPadding(rail && !rtl ? 0 : bars.left, 0, rail && rtl ? 0 : bars.right, bars.bottom);
+            v.setPadding(rail && !rtl ? 0 : bars.left, 0, rail && rtl ? 0 : bars.right, bottom);
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(content);
