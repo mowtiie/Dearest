@@ -23,10 +23,6 @@
             android:exported="false"
             android:parentActivityName=".ui.activities.MainActivity" />
         <activity
-            android:name=".ui.activities.ChangePassphraseActivity"
-            android:exported="false"
-            android:parentActivityName=".ui.activities.MainActivity" />
-        <activity
             android:name=".ui.activities.UnlockActivity"
             android:exported="false" />
         <activity

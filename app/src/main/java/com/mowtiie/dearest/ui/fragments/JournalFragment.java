@@ -28,7 +28,6 @@ import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.ui.PageSearch;
 import com.mowtiie.dearest.ui.SearchHost;
 import com.mowtiie.dearest.databinding.FragmentJournalBinding;
-import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.EntryEditorActivity;
 import com.mowtiie.dearest.ui.adapters.EntryAdapter;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
@@ -83,13 +82,6 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         setupPassphraseCard();
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        // The passphrase may have been set or removed on another screen.
-        updatePassphraseCard();
-    }
-
     private void setupFabMenu() {
         NotebookViewModel notebooks = new ViewModelProvider(this).get(NotebookViewModel.class);
         TagViewModel tags = new ViewModelProvider(this).get(TagViewModel.class);
@@ -123,11 +115,13 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
     private void setupPassphraseCard() {
         InsetsUtil.limitContentWidth(binding.passphraseCard.getRoot());
         binding.passphraseCard.passphraseCardSet.setOnClickListener(v ->
-                ChangePassphraseActivity.open(requireContext(), Mode.SET));
+                PassphraseBottomSheet.show(getChildFragmentManager(), Mode.SET));
         binding.passphraseCard.passphraseCardDismiss.setOnClickListener(v -> {
             DearestApp.from(requireContext()).displayPrefs().dismissPassphraseCard();
             updatePassphraseCard();
         });
+        DearestApp.from(requireContext()).passphraseState()
+                .observe(getViewLifecycleOwner(), set -> updatePassphraseCard());
     }
 
     private void updatePassphraseCard() {

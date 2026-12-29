@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.util.Log;
@@ -30,7 +31,6 @@ import com.mowtiie.dearest.display.DisplayPrefs;
 import com.mowtiie.dearest.notification.ReminderPrefs;
 import com.mowtiie.dearest.notification.ReminderScheduler;
 import com.mowtiie.dearest.security.BiometricGate;
-import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.LicenseActivity;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.google.android.material.color.DynamicColors;
@@ -106,10 +106,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onResume() {
         super.onResume();
-        updatePassphraseSettings();
         if (reminderPrefs != null && reminderPrefs.isEnabled()) {
             ReminderScheduler.schedule(requireContext(), reminderPrefs.getHour(), reminderPrefs.getMinute());
         }
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        DearestApp.from(requireContext()).passphraseState()
+                .observe(getViewLifecycleOwner(), set -> updatePassphraseSettings());
     }
 
     private void wireAppearance(DearestApp app) {
@@ -229,16 +235,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void wirePassphrase() {
-        openPassphraseScreen("pref_set_passphrase", Mode.SET);
-        openPassphraseScreen("pref_change_passphrase", Mode.CHANGE);
-        openPassphraseScreen("pref_remove_passphrase", Mode.REMOVE);
+        openPassphraseSheet("pref_set_passphrase", Mode.SET);
+        openPassphraseSheet("pref_change_passphrase", Mode.CHANGE);
+        openPassphraseSheet("pref_remove_passphrase", Mode.REMOVE);
     }
 
-    private void openPassphraseScreen(String key, Mode mode) {
+    private void openPassphraseSheet(String key, Mode mode) {
         Preference p = findPreference(key);
         if (p == null) return;
         p.setOnPreferenceClickListener(pref -> {
-            ChangePassphraseActivity.open(requireContext(), mode);
+            PassphraseBottomSheet.show(getChildFragmentManager(), mode);
             return true;
         });
     }

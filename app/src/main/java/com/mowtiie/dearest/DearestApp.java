@@ -42,6 +42,7 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Boolean> locked = new MutableLiveData<>(true);
+    private final MutableLiveData<Boolean> passphraseSet = new MutableLiveData<>(false);
     private final Runnable lockRunnable = this::lockNow;
     private boolean autoLockSuppressed;
     private final ExecutorService keyExecutor = Executors.newSingleThreadExecutor();
@@ -69,6 +70,7 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
 
         settings   = getSharedPreferences(PREFS, MODE_PRIVATE);
         keyManager = new KeyManager(this);
+        passphraseSet.setValue(keyManager.hasPassphrase());
         repository = DearestRepository.getInstance(this, keyManager);
         biometricGate = new BiometricGate(this, keyManager);
         backupManager = new BackupManager(this, repository);
@@ -124,6 +126,16 @@ public class DearestApp extends Application implements DefaultLifecycleObserver 
 
     public LiveData<Boolean> lockState() {
         return locked;
+    }
+
+    /** Whether there is a passphrase, for screens that offer different things with one. */
+    public LiveData<Boolean> passphraseState() {
+        return passphraseSet;
+    }
+
+    /** Call on the main thread after setting, changing or removing the passphrase. */
+    public void refreshPassphraseState() {
+        passphraseSet.setValue(keyManager.hasPassphrase());
     }
 
     public void onUnlocked() {

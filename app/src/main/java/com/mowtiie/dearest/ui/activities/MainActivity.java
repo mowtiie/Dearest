@@ -109,6 +109,7 @@ public class MainActivity extends DearestActivity implements SearchHost {
         DearestApp.from(this).repository().deletedEntry().observe(this, this::showUndoDelete);
 
         observeBackups();
+        DearestApp.from(this).passphraseState().observe(this, set -> updateLockNow());
         DearestApp.from(this).lockState().observe(this, locked -> {
             updateLockNow();
             if (Boolean.TRUE.equals(locked)) closeSearch();
@@ -118,13 +119,6 @@ public class MainActivity extends DearestActivity implements SearchHost {
                 CrashReporter.showDialogIfPending(this, saveCrashLauncher);
             }
         });
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        // The passphrase may have been set or removed on another screen.
-        updateLockNow();
     }
 
     @Override
