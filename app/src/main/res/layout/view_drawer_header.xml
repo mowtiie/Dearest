@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The outer view is padded in code to clear the status bar, which NavigationView does not do for a header. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="28dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="16dp"
+        android:text="@string/app_name"
+        android:textAppearance="@style/TextAppearance.Dearest.ToolbarTitle"
+        android:textColor="?attr/colorOnSurface" />
+</FrameLayout>

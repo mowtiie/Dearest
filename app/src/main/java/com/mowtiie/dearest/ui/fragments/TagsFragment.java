@@ -1,47 +1,49 @@
-package com.mowtiie.dearest.ui.activities;
+package com.mowtiie.dearest.ui.fragments;
 
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
-import com.mowtiie.dearest.databinding.ActivityTagsManagementBinding;
 import com.mowtiie.dearest.databinding.DialogEditNameBinding;
+import com.mowtiie.dearest.databinding.FragmentTagsBinding;
 import com.mowtiie.dearest.ui.InsetsUtil;
+import com.mowtiie.dearest.ui.SecureDialogBuilder;
 import com.mowtiie.dearest.ui.adapters.TagAdapter;
 import com.mowtiie.dearest.ui.viewmodel.TagViewModel;
-import com.mowtiie.dearest.ui.SecureDialogBuilder;
 
-public class TagsManagementActivity extends DearestActivity implements TagAdapter.Listener {
+public class TagsFragment extends Fragment implements TagAdapter.Listener {
 
-    private ActivityTagsManagementBinding binding;
+    private FragmentTagsBinding binding;
     private TagViewModel viewModel;
-    private TagAdapter adapter;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = FragmentTagsBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        binding = ActivityTagsManagementBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-
-        setSupportActionBar(binding.tagsToolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
-        InsetsUtil.applyToolbarAndBottom(binding.tagsRoot, binding.tagsAppBar);
-
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         viewModel = new ViewModelProvider(this).get(TagViewModel.class);
-        adapter = new TagAdapter(this);
+        TagAdapter adapter = new TagAdapter(this);
 
-        binding.tagsList.setLayoutManager(new LinearLayoutManager(this));
+        binding.tagsList.setLayoutManager(new LinearLayoutManager(requireContext()));
         InsetsUtil.limitContentWidth(binding.tagsList);
         binding.tagsList.setAdapter(adapter);
 
-        viewModel.tags().observe(this, tags -> {
+        viewModel.tags().observe(getViewLifecycleOwner(), tags -> {
             adapter.submitList(tags);
             binding.tagsEmpty.setVisibility((tags == null || tags.isEmpty()) ? View.VISIBLE : View.GONE);
         });
@@ -49,17 +51,23 @@ public class TagsManagementActivity extends DearestActivity implements TagAdapte
         binding.fabAddTag.setOnClickListener(v -> showAddTagDialog());
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+
     private void showAddTagDialog() {
         DialogEditNameBinding dialogBinding = DialogEditNameBinding.inflate(getLayoutInflater());
 
-        new SecureDialogBuilder(this)
+        new SecureDialogBuilder(requireContext())
                 .setTitle(R.string.add_tag_title)
                 .setView(dialogBinding.getRoot())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.action_save, (d, w) ->
                         viewModel.createTag(dialogBinding.nameInput.getText().toString(), (ok, error) -> {
                             if (!ok && error != null) {
-                                Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
+                                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
                             }
                         }))
                 .show();
@@ -71,14 +79,14 @@ public class TagsManagementActivity extends DearestActivity implements TagAdapte
         dialogBinding.nameInput.setText(tag.getName());
         dialogBinding.nameInput.setSelection(dialogBinding.nameInput.getText().length());
 
-        new SecureDialogBuilder(this)
+        new SecureDialogBuilder(requireContext())
                 .setTitle(R.string.rename_tag_title)
                 .setView(dialogBinding.getRoot())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.action_save, (d, w) ->
                         viewModel.renameTag(tag, dialogBinding.nameInput.getText().toString(), (ok, error) -> {
                             if (!ok && error != null) {
-                                Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
+                                Toast.makeText(requireContext(), error, Toast.LENGTH_SHORT).show();
                             }
                         }))
                 .show();
@@ -86,17 +94,11 @@ public class TagsManagementActivity extends DearestActivity implements TagAdapte
 
     @Override
     public void onDelete(Tag tag) {
-        new SecureDialogBuilder(this)
+        new SecureDialogBuilder(requireContext())
                 .setTitle(R.string.delete_tag_title)
                 .setMessage(getString(R.string.delete_tag_message, tag.getName()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.editor_delete, (d, w) -> viewModel.deleteTag(tag))
                 .show();
-    }
-
-    @Override
-    public boolean onSupportNavigateUp() {
-        finish();
-        return true;
     }
 }

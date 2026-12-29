@@ -32,7 +32,6 @@ import com.mowtiie.dearest.notification.ReminderScheduler;
 import com.mowtiie.dearest.security.BiometricGate;
 import com.mowtiie.dearest.ui.activities.BackupActivity;
 import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
-import com.mowtiie.dearest.ui.activities.TagsManagementActivity;
 import com.mowtiie.dearest.ui.viewmodel.ChangePassphraseViewModel.Mode;
 import com.google.android.material.color.DynamicColors;
 import com.mowtiie.dearest.ui.SecureDialogBuilder;
@@ -74,11 +73,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         wireAppearance(app);
         wireLockTimeout(app);
         wireBiometric(app);
-        wireLockNow(app);
         wirePrivacyScreen();
         wireAllowScreenshots();
         wirePassphrase();
-        wireManageTags();
         wireBackupExport();
         wireDailyReminder();
         wireVersion();
@@ -219,16 +216,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 new BiometricPrompt.CryptoObject(cipher));
     }
 
-    private void wireLockNow(DearestApp app) {
-        Preference lockNow = findPreference("pref_lock_now");
-        if (lockNow != null) {
-            lockNow.setOnPreferenceClickListener(p -> {
-                app.lockNow();
-                return true;
-            });
-        }
-    }
-
     private void wirePassphrase() {
         openPassphraseScreen("pref_set_passphrase", Mode.SET);
         openPassphraseScreen("pref_change_passphrase", Mode.CHANGE);
@@ -251,7 +238,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setVisible("pref_set_passphrase", !set);
         setVisible("pref_change_passphrase", set);
         setVisible("pref_remove_passphrase", set);
-        setVisible("pref_lock_now", set);
 
         ListPreference timeout = findPreference("pref_lock_timeout");
         if (timeout != null) {
@@ -274,16 +260,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void setVisible(String key, boolean visible) {
         Preference p = findPreference(key);
         if (p != null) p.setVisible(visible);
-    }
-
-    private void wireManageTags() {
-        Preference p = findPreference("pref_manage_tags");
-        if (p != null) {
-            p.setOnPreferenceClickListener(pref -> {
-                startActivity(new Intent(requireContext(), TagsManagementActivity.class));
-                return true;
-            });
-        }
     }
 
     private void wireBackupExport() {
