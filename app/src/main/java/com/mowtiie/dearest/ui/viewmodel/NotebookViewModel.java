@@ -4,11 +4,13 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.mowtiie.dearest.data.model.Notebook;
+import com.mowtiie.dearest.data.repository.DearestRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +33,12 @@ public class NotebookViewModel extends DearestViewModel {
     private final MediatorLiveData<Boolean> canReorder = new MediatorLiveData<>();
 
     public NotebookViewModel(@NonNull Application application) {
-        super(application);
+        this(application, null);
+    }
+
+    @VisibleForTesting
+    public NotebookViewModel(@NonNull Application application, DearestRepository repository) {
+        super(application, repository);
         allNotebooks = repository().observeNotebooks();
 
         notebooks.addSource(allNotebooks, x -> recompute());
@@ -61,10 +68,14 @@ public class NotebookViewModel extends DearestViewModel {
         if (s != null && s != sort.getValue()) sort.setValue(s);
     }
 
-    public void createNotebook(String name, @Nullable String description) {
+    /** @return the new notebook's id, or null if the name was blank and nothing was made. */
+    @Nullable
+    public String createNotebook(String name, @Nullable String description) {
         String n = normalize(name);
-        if (n.isEmpty()) return;
-        repository().saveNotebook(Notebook.createNew(n, blankToNull(description), nextPosition()));
+        if (n.isEmpty()) return null;
+        Notebook notebook = Notebook.createNew(n, blankToNull(description), nextPosition());
+        repository().saveNotebook(notebook);
+        return notebook.getId();
     }
 
     public void updateNotebook(Notebook notebook, String newName, @Nullable String newDescription) {

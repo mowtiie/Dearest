@@ -219,7 +219,7 @@
     <string name="add_tag_title">New tag</string>
     <string name="action_add_tag">Add tag</string>
     <string name="tag_picker_search_hint">Search tags</string>
-    <string name="tag_picker_empty">No tags yet. Type a name to create one.</string>
+    <string name="tag_picker_empty">No tags to show.</string>
     <string name="tag_picker_create">Create “%1$s”</string>
     <string name="editor_details_separator" translatable="false">" · "</string>
     <string name="editor_tags_separator" translatable="false">", "</string>
@@ -228,6 +228,8 @@
     <string name="cd_delete_tag">Delete tag</string>
     <string name="cd_open_navigation">Open navigation drawer</string>
     <string name="sort_most_used">Most used</string>
+    <string name="picker_new_notebook">New notebook</string>
+    <string name="picker_new_tag">New tag</string>
     <string name="tags_no_match">No tags match your search</string>
     <plurals name="tag_entry_count">
         <item quantity="one">%d entry</item>

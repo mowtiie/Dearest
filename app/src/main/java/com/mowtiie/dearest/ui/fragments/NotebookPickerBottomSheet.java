@@ -11,11 +11,14 @@ import android.widget.RadioButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.databinding.BottomSheetNotebookPickerBinding;
+import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.ui.viewmodel.EntryEditorViewModel;
+import com.mowtiie.dearest.ui.viewmodel.NotebookViewModel;
 
 import java.util.List;
 import java.util.Locale;
@@ -39,6 +42,17 @@ public class NotebookPickerBottomSheet extends PickerBottomSheet {
         editor = editor();
         onTextChanged(binding.searchInput, query -> showOptions());
         editor.notebooks().observe(getViewLifecycleOwner(), notebooks -> showOptions());
+
+        NotebookViewModel creator = new ViewModelProvider(this).get(NotebookViewModel.class);
+        // A new notebook goes after the last one, so the list has to be loaded to place it.
+        creator.notebooks().observe(getViewLifecycleOwner(), notebooks -> { });
+        binding.createNotebookButton.setOnClickListener(v -> NameDialogs.notebook(requireContext(),
+                R.string.add_notebook_title, null, null, (name, description) -> {
+                    String id = creator.createNotebook(name, description);
+                    if (id == null || !isAdded()) return;
+                    editor.setNotebook(id);
+                    dismiss();
+                }));
     }
 
     @Override

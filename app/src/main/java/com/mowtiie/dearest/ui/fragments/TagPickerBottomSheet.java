@@ -13,6 +13,7 @@ import com.google.android.material.chip.Chip;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
 import com.mowtiie.dearest.databinding.BottomSheetTagPickerBinding;
+import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.ui.viewmodel.EntryEditorViewModel;
 import com.mowtiie.dearest.ui.viewmodel.TagPickerViewModel;
 
@@ -67,18 +68,28 @@ public class TagPickerBottomSheet extends PickerBottomSheet {
             binding.tagOptions.addView(chip);
         }
 
+        // One button: it creates what was searched for, or else asks for a name.
         String newName = matches.newName;
-        binding.createTagButton.setVisibility(newName == null ? View.GONE : View.VISIBLE);
-        if (newName != null) {
-            binding.createTagButton.setText(getString(R.string.tag_picker_create, newName));
-            binding.createTagButton.setOnClickListener(v -> {
-                viewModel.createTag(newName);
-                editor.addTag(newName);
-                binding.searchInput.setText(null);
-            });
-        }
+        binding.createTagButton.setText(newName == null
+                ? getString(R.string.picker_new_tag)
+                : getString(R.string.tag_picker_create, newName));
+        binding.createTagButton.setOnClickListener(v -> {
+            if (newName == null) {
+                NameDialogs.tag(requireContext(), R.string.add_tag_title, null, this::create);
+            } else {
+                create(newName);
+            }
+        });
         binding.emptyMessage.setVisibility(
                 matches.tags.isEmpty() && newName == null ? View.VISIBLE : View.GONE);
+    }
+
+    private void create(@NonNull String name) {
+        String trimmed = name.trim();
+        if (trimmed.isEmpty() || !isAdded()) return;
+        viewModel.createTag(trimmed);
+        editor.addTag(trimmed);
+        if (binding != null) binding.searchInput.setText(null);
     }
 
     private static boolean contains(@Nullable List<String> names, String name) {
