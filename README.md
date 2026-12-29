@@ -33,22 +33,24 @@ Dearest is a free, open-source diary for Android with a Material 3 interface. It
 ### Phone
 
 <p align="center">
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_1.jpg"><img width="200" alt="Unlock screen" src="metadata/en-US/images/phoneScreenshots/screenshot_1.jpg"></a>
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_2.jpg"><img width="200" alt="Journal list" src="metadata/en-US/images/phoneScreenshots/screenshot_2.jpg"></a>
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_3.jpg"><img width="200" alt="Entry editor with tags" src="metadata/en-US/images/phoneScreenshots/screenshot_3.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-1.jpg"><img width="200" alt="Journal list" src="metadata/en-US/images/phoneScreenshots/screenshot-1.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-2.jpg"><img width="200" alt="Entry editor with a notebook and tags" src="metadata/en-US/images/phoneScreenshots/screenshot-2.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-3.jpg"><img width="200" alt="Full-text search" src="metadata/en-US/images/phoneScreenshots/screenshot-3.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-4.jpg"><img width="200" alt="Filtering by notebook and tags" src="metadata/en-US/images/phoneScreenshots/screenshot-4.jpg"></a>
 </p>
 
 <p align="center">
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_4.jpg"><img width="200" alt="Calendar" src="metadata/en-US/images/phoneScreenshots/screenshot_4.jpg"></a>
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_5.jpg"><img width="200" alt="Notebooks" src="metadata/en-US/images/phoneScreenshots/screenshot_5.jpg"></a>
-  <a href="metadata/en-US/images/phoneScreenshots/screenshot_6.jpg"><img width="200" alt="Settings" src="metadata/en-US/images/phoneScreenshots/screenshot_6.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-5.jpg"><img width="200" alt="Calendar" src="metadata/en-US/images/phoneScreenshots/screenshot-5.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-6.jpg"><img width="200" alt="Notebooks" src="metadata/en-US/images/phoneScreenshots/screenshot-6.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-7.jpg"><img width="200" alt="Setting a passphrase" src="metadata/en-US/images/phoneScreenshots/screenshot-7.jpg"></a>
+  <a href="metadata/en-US/images/phoneScreenshots/screenshot-8.jpg"><img width="200" alt="Journal in the dark theme" src="metadata/en-US/images/phoneScreenshots/screenshot-8.jpg"></a>
 </p>
 
 ### Tablet
 
 <p align="center">
-  <a href="metadata/en-US/images/tenInchScreenshots/screenshot_1.jpg"><img width="400" alt="Journal list beside the entry editor on a tablet" src="metadata/en-US/images/tenInchScreenshots/screenshot_1.jpg"></a>
-  <a href="metadata/en-US/images/tenInchScreenshots/screenshot_2.jpg"><img width="400" alt="Calendar beside the day's entries on a tablet" src="metadata/en-US/images/tenInchScreenshots/screenshot_2.jpg"></a>
+  <a href="metadata/en-US/images/tenInchScreenshots/screenshot-1.jpg"><img width="400" alt="Journal list beside the entry editor on a tablet" src="metadata/en-US/images/tenInchScreenshots/screenshot-1.jpg"></a>
+  <a href="metadata/en-US/images/tenInchScreenshots/screenshot-2.jpg"><img width="400" alt="Calendar beside the day's entries on a tablet" src="metadata/en-US/images/tenInchScreenshots/screenshot-2.jpg"></a>
 </p>
 
 ## Getting started
