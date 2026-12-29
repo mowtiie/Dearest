@@ -6,7 +6,7 @@
 
 **Your diary. Your device. Nobody else's.**
 
-Dearest is a free, open-source diary for Android with a Material 3 interface. It works fully offline, and every entry is encrypted on your device with a passphrase only you know. There is no account and no server, and nobody, including the developer, can read your journal or recover a forgotten passphrase.
+Dearest is a free, open-source diary for Android with a Material 3 interface. It works fully offline, and every entry is encrypted on your device. Add a passphrase and only you can open it. There is no account and no server, and nobody, including the developer, can read your journal or recover a forgotten passphrase.
 
 ![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
@@ -14,16 +14,16 @@ Dearest is a free, open-source diary for Android with a Material 3 interface. It
 
 ## Features
 
-* **Encrypted, with no recovery:** your whole journal is encrypted with AES-256 (via SQLCipher) and keyed by your passphrase. There is no reset and no backdoor, which is what makes the privacy real.
+* **Encrypted:** your whole journal is encrypted with AES-256 (via SQLCipher). Without a passphrase its key is held by the Android Keystore.
 * **Fully offline:** Dearest requests no internet permission, so it cannot send your data anywhere. You can check this in your system's app settings.
-* **App lock:** auto-lock after a time you choose, and a growing delay after repeated wrong passphrases. Fingerprint or face unlock is optional and always falls back to your passphrase.
-* **Hidden from view:** a privacy screen covers the app the moment you switch away, and screenshots and screen recording are blocked unless you allow them.
+* **App lock, if you want it:** set a passphrase to get auto-lock after a time you choose, a growing delay after wrong attempts, and fingerprint or face unlock. There is no reset and no backdoor, which is what makes the privacy real.
+* **Hidden from view:** the privacy screen covers the app when you switch away and blocks screenshots and screen recording. You can turn it off.
 * **Notebooks and tags:** keep separate diaries, and add tags that cut across them.
 * **Search, filter and sort:** full-text search with notebook and tag filters, sorted by newest, oldest or title.
 * **Calendar:** see the days you wrote on, and open any day's entries.
 * **Autosave and undo:** drafts save as you type, and a deleted entry can be undone right away.
 * **Daily reminder:** an optional nudge to write, at a time you choose.
-* **Backup and export:** an encrypted backup protected by a password you choose, or an export to plain text, CSV or JSON.
+* **Backup and restore:** an encrypted backup protected by a password you choose, or an export to plain text, CSV or JSON. Backups and JSON exports can be imported again.
 * **Made for tablets too:** the journal beside the editor, and the calendar beside the day's entries.
 * **Themes:** light and dark, three contrast levels and optional dynamic color.
 * **Private crash reports:** saved on your device without anything from your journal, and never sent automatically.
@@ -55,9 +55,9 @@ Dearest is a free, open-source diary for Android with a Material 3 interface. It
 
 You need Android 10 or later. There's no account to create and no server to set up.
 
-1. Choose a passphrase of at least 8 characters. It is the only key to your journal, so pick one you won't forget.
-2. Tap the add button in the journal to write your first entry. It saves as you type.
-3. Create an encrypted backup under **Settings**, **Back up & export**, and keep it somewhere safe.
+1. Open Dearest and tap the add button in the journal to write your first entry. It saves as you type.
+2. To lock your journal, set a passphrase of at least 8 characters under **Settings**, **Security**. It cannot be recovered, so pick one you won't forget.
+3. Create an encrypted backup under **Settings**, **Export**, and keep it somewhere safe.
 
 The [privacy policy](PRIVACY.md) covers what is stored and what can leave the app. [docs/SPEC.md](docs/SPEC.md) explains how the encryption works. To build the app yourself, see [docs/BUILDING.md](docs/BUILDING.md).
 

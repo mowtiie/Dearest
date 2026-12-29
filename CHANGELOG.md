@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The passphrase is now optional. Dearest opens straight into the journal, and you can set, change or remove a passphrase in Settings. If you already have one, nothing changes.
+- A navigation drawer (a rail on wide screens), with Tags as its own page.
+- A menu on the journal's add button to create an entry, a notebook or a tag.
+- Import reads a plain JSON export as well as an encrypted backup.
+- The license has its own page.
 - Undo for a deleted entry, for 8 seconds.
 - Drafts save by themselves while you write, and when you change the tags or notebook.
 - Two-pane layouts on tablets and other wide screens: the journal list beside the editor, and the calendar beside the day's entries.
@@ -15,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The editor has open, borderless fields, like a note app. Notebook and tags are chosen from searchable sheets, where you can also create a tag.
+- Settings: app lock moved into Security, and Backup and restore has Import and Export in place of a separate screen.
+- "Privacy screen" and "Allow screenshots" are now one setting. If you had allowed screenshots, they stay allowed.
+- Lock now moved from Settings to the menu, and shows when you have a passphrase.
 - Search uses a full-text index, and lists load only the start of each entry, so large journals open and search faster.
 - The calendar loads only the month and day it shows.
 - The journal says when nothing matches your search or filters, instead of looking empty.
@@ -23,6 +32,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- An editor that Android restored in the background could save over its entry, or save a new entry twice.
+- The "No entries on this day" message in the calendar is centered.
 - If the app locked while you were choosing where to save, a backup or export was saved empty and reported as successful. It now waits for you to unlock, then saves.
 - New entries were silently discarded when no notebook was selected.
 - The unlock screen now covers whichever screen is open when the app locks.

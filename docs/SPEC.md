@@ -8,11 +8,12 @@ Package `com.mowtiie.dearest` · minSdk 29 (Android 10) · target SDK 36 · comp
 | Topic | Decision |
 |---|---|
 | Language | Java 11 |
-| UI | XML layouts with ViewBinding, Material 3, Navigation component for the tabs |
+| UI | XML layouts with ViewBinding, Material 3, Navigation component for the top-level pages |
 | Architecture | MVVM with `AndroidViewModel` and `LiveData`; no dependency injection framework |
 | Storage | SQLCipher database with hand-written DAOs; settings in SharedPreferences |
 | Search | SQLite FTS5 inside the encrypted database |
 | Network | None. The app does not request the internet permission |
+| Passphrase | Optional. Without one the journal is still encrypted, with the key held by the Android Keystore |
 | Recovery | None. A forgotten passphrase means the journal is lost |
 | System backup | Excluded from cloud backup and device transfer; data moves only through the user's own backup file |
 | Crash reports | Saved to a local file and offered on next launch; never sent |
@@ -50,13 +51,15 @@ The repository keeps one refresh signal each for entries, notebooks, tags and en
 
 ## Security model
 
-- **Database key.** A random 256-bit key encrypts the database. It is created once, at setup, and never changes.
-- **Passphrase.** At least 8 characters. PBKDF2-HMAC-SHA256 with 600,000 iterations and a 16-byte salt turns it into a second key, which encrypts ("wraps") the database key with AES-256-GCM. Only the salt, the iteration count and the wrapped key are stored. Changing the passphrase rewraps the same database key, so entries are not re-encrypted.
-- **Biometrics (optional).** A second copy of the database key is wrapped by an Android Keystore key that requires a strong biometric for every use and is invalidated when the enrolled biometrics change. The passphrase always works.
+- **Database key.** A random 256-bit key encrypts the database. It is created once, when the journal is first opened, and never changes. Exactly one wrapped copy of it is stored for opening the journal: by the device key or by the passphrase.
+- **Without a passphrase (the default).** The database key is wrapped with AES-256-GCM by an Android Keystore key that needs no authentication, and the journal opens on its own. This protects the file, not the app: anyone holding the unlocked phone can read the journal. There is nothing to lock, so auto-lock, Lock now and biometrics are off.
+- **Passphrase (optional).** At least 8 characters. PBKDF2-HMAC-SHA256 with 600,000 iterations and a 16-byte salt turns it into a second key, which wraps the database key with AES-256-GCM. Only the salt, the iteration count and the wrapped key are stored. Setting, changing or removing it rewraps the same database key, so entries are not re-encrypted. Removing it needs the current passphrase, and the device copy is checked before the passphrase copy is dropped.
+- **Device key failure.** If the Keystore key cannot open the journal, the app says so and offers to try again or to start over after a confirmation. It never creates a new key over an existing journal.
+- **Biometrics (optional).** Only with a passphrase. A second copy of the database key is wrapped by an Android Keystore key that requires a strong biometric for every use and is invalidated when the enrolled biometrics change. The passphrase always works.
 - **Lockout.** The first 5 wrong passphrases are free. After that each failure adds 30 seconds to the wait: 30, 60, 90 and so on. The wait uses the elapsed-time clock, so changing the date has no effect, and a reboot restarts it.
 - **Auto-lock.** After the app leaves the screen: immediately, or after 1 (default), 5 or 15 minutes. Locking closes the database, wipes the key from memory and covers every screen with the unlock screen.
 - **Memory.** Key, passphrase and password arrays are overwritten after use, also when an operation fails.
-- **Screen.** Screenshots and screen recording are blocked in every activity, dialog and sheet unless the user allows them. The privacy screen covers the app when it loses focus.
+- **Screen.** One setting, Privacy screen, on by default: it blocks screenshots and screen recording in every activity, dialog and sheet, and covers the app when it loses focus. Someone who had allowed screenshots in 1.0 starts with it off.
 - **Keyboard.** Fields for journal text, notebook and tag names and searches ask the keyboard not to learn from them.
 
 ## Data model (version 3)
@@ -75,23 +78,25 @@ A new journal starts with one notebook. The last notebook cannot be deleted from
 
 - **Encrypted backup** (`.dearest`): a JSON envelope (format `dearest-backup`, version 1) with the salt, the iteration count and an AES-256-GCM payload. Its key comes from a password chosen for that backup, separate from the passphrase.
 - **Payload** (format `dearest`, version 2): notebooks, tags, and entries with their tag ids. Version 1 had no tags and still imports.
-- **Restore** either replaces everything or merges by id. When merging, the entry edited last wins, and tags with the same name are joined.
-- Backup files are treated as untrusted: at most 64 MB, with limits on the iteration count, salt and payload checked before any key is derived.
+- **Export** asks for an encrypted backup or a plain file. **Import** takes either kind of file that can be read back: an encrypted backup or a plain JSON export.
+- **Importing** either replaces everything or merges by id. When merging, the entry edited last wins, and tags with the same name are joined.
+- Imported files are treated as untrusted: at most 64 MB; limits on the iteration count, salt and payload are checked before any key is derived; the format name, version and required lists are checked before the journal is touched; and a file that would leave no notebook cannot replace it. A failed import changes nothing.
 - **Plain export** to JSON, CSV or text is unencrypted and warns first.
-- If the app locks while the user is choosing where to save, the export waits and runs after the next unlock. A backup password stays in memory until then and is wiped if the screen is closed. A locked journal is never exported.
+- If the app locks while the user is choosing a file, the export or import waits and runs after the next unlock. A backup password stays in memory until then and is wiped if the screen is closed. A locked journal is never exported.
 
 ## Navigation
 
-`MainActivity` holds the bottom navigation and four tabs:
+`MainActivity` holds a navigation drawer, or a navigation rail on wide screens, with five pages:
 
-| Tab | Leads to |
+| Page | Leads to |
 |---|---|
-| Journal | entry editor, filter sheet |
+| Journal | entry editor, filter sheet, and a menu to create an entry, notebook or tag |
 | Notebooks | dialogs to add, edit, move entries and delete |
+| Tags | dialogs to add, rename and delete |
 | Calendar | entry editor |
-| Settings | change passphrase, manage tags, backup and export |
+| Settings | set, change or remove the passphrase; import and export; license |
 
-The entry editor opens the tag picker. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, Journal and Calendar use two panes and the editor opens beside the list.
+The menu also has Lock now while a passphrase is set. The entry editor opens sheets to pick the notebook and tags. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, the rail replaces the drawer, Journal and Calendar use two panes and the editor opens beside the list.
 
 ## Permissions
 
@@ -105,4 +110,4 @@ The entry editor opens the tag picker. The unlock screen covers any screen when 
 ## Versions
 
 - **1.0** (15 July 2026): first release.
-- **1.1**: in progress. What is already done is under "Unreleased" in the [changelog](../CHANGELOG.md); the rest of its scope is open.
+- **1.1**: optional passphrase, drawer navigation, new editor and settings. Details are under "Unreleased" in the [changelog](../CHANGELOG.md).

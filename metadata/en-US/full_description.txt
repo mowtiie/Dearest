@@ -1,13 +1,14 @@
 Your diary. Your device. Nobody else's.
 
-Dearest is a simple, open-source diary and journaling app built to be fully private and fully offline. Every entry is encrypted on your device with a passphrase only you know. There is no account and no server, and no way for anyone, including the developer, to read your journal.
+Dearest is a simple, open-source diary and journaling app built to be fully private and fully offline. Every entry is encrypted on your device. Add a passphrase and only you can open it. There is no account and no server, and no way for anyone, including the developer, to read your journal.
 
 <b>Privacy</b>
 • Encrypted at rest: your whole journal is encrypted with AES-256 (SQLCipher).
-• No recovery, by design: there is no password reset and no backdoor. Your passphrase is the only key, so if you forget it your entries cannot be recovered.
+• Passphrase optional: without one, Dearest opens straight into your journal, and anyone with your unlocked phone can read it.
+• No recovery, by design: there is no password reset and no backdoor. If you set a passphrase and forget it, your entries cannot be recovered.
 • Fully offline: Dearest requests no internet permission at all, so it cannot send your data anywhere. You can check this in your system's app settings.
-• Optional biometric unlock as a convenience; your passphrase always works as a fallback.
-• Auto-lock with a timeout you choose, a privacy screen in the app switcher, screenshots and screen recording blocked, and an escalating delay after repeated wrong passphrases.
+• With a passphrase: auto-lock with a timeout you choose, optional fingerprint or face unlock, and an escalating delay after repeated wrong attempts.
+• A privacy screen hides your journal in the app switcher and blocks screenshots and screen recording.
 • Nothing is included in cloud backups or device-to-device transfers.
 
 <b>Writing</b>
@@ -21,6 +22,7 @@ Dearest is a simple, open-source diary and journaling app built to be fully priv
 <b>Your data, your way</b>
 • Create an encrypted backup protected by a password you choose, including notebooks, entries and tags.
 • Or export plain text, CSV or JSON if you want a portable, readable copy.
+• Import an encrypted backup or a JSON export.
 
 <b>Appearance</b>
 • System, light or dark theme, higher contrast options, and Material You dynamic color.

@@ -6,15 +6,17 @@ This policy covers version 1.1 and later of the Dearest diary app for Android, d
 
 ## In short
 
-Dearest has no accounts, ads, analytics or tracking, and the developer runs no server. The app does not request the internet permission, so it cannot send your data anywhere. Your journal stays on your device, encrypted with a passphrase only you know. The developer cannot read it or recover it.
+Dearest has no accounts, ads, analytics or tracking, and the developer runs no server. The app does not request the internet permission, so it cannot send your data anywhere. Your journal stays on your device, encrypted. The developer cannot read it or recover it.
+
+A passphrase is optional. Without one, **anyone who has your unlocked phone can open Dearest and read your journal**. With one, the journal opens only for someone who knows it, or who passes the fingerprint or face unlock you turned on.
 
 ## What stays on your device
 
 - **Your journal:** entries, notebooks and tags, in a database encrypted with AES-256.
-- **Your key:** stored only in a form that your passphrase, or your fingerprint or face if you turn that on, can open. The passphrase itself is never stored.
+- **Your key:** stored only in wrapped form. Without a passphrase, a key held by Android's Keystore on your device opens it. With one, only your passphrase, or your fingerprint or face if you turn that on, can open it. The passphrase itself is never stored.
 - **Your settings:** such as theme, auto-lock time and reminder time. These are not encrypted, but contain nothing from your journal.
 
-There is no way to reset a forgotten passphrase. Without it, or a backup whose password you know, your entries cannot be recovered.
+There is no way to reset a forgotten passphrase. Without it, or a backup whose password you know, your entries cannot be recovered. Without a passphrase, your journal depends on a key that never leaves the device, so keep a backup in case the device or that key is lost.
 
 ## Fingerprint and face unlock
 
@@ -40,6 +42,10 @@ Your data leaves Dearest only when you choose to take it out:
 If the place you save to is synced by another app or service, that service's policy applies. Android's own cloud backup and device-to-device transfer do not include Dearest's data.
 
 Dearest asks your keyboard not to learn from what you write, but the keyboard is a separate app and decides whether to follow that.
+
+## Files you bring in
+
+Import reads only the file you pick. Dearest checks it and copies what it holds into your journal.
 
 ## Crash reports
 
