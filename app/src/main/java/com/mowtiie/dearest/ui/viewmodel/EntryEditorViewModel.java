@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
+import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.data.model.TaggedEntry;
@@ -25,7 +26,7 @@ public class EntryEditorViewModel extends DearestViewModel {
 
     private final MutableLiveData<Entry> entry = new MutableLiveData<>();
     private final MutableLiveData<Boolean> finished = new MutableLiveData<>(false);
-    private final MutableLiveData<String> deleteError = new MutableLiveData<>();
+    private final MutableLiveData<String> error = new MutableLiveData<>();
     private final MutableLiveData<String> notebookId = new MutableLiveData<>();
     private final MutableLiveData<List<String>> tagNames = new MutableLiveData<>(Collections.emptyList());
     private final LiveData<List<Notebook>> notebooks;
@@ -33,6 +34,8 @@ public class EntryEditorViewModel extends DearestViewModel {
     private final Observer<TaggedEntry> onLoaded = this::load;
     private LiveData<TaggedEntry> loading;
     private boolean initialized;
+    private boolean closing;
+    private int pendingWrites;
     private String entryId;
     private Entry original;
     private List<String> originalTagNames = Collections.emptyList();
@@ -95,11 +98,26 @@ public class EntryEditorViewModel extends DearestViewModel {
         return entryId;
     }
 
-    /** A new entry opened without a notebook goes into the first one, so it is never dropped on save. */
+    /**
+     * Keeps the entry in a notebook that exists. A new entry without one, or whose notebook was
+     * deleted, goes into the first. An existing entry was moved when its notebook was deleted, so
+     * it takes the one it is stored in.
+     */
     public void ensureNotebook(@Nullable List<Notebook> available) {
-        // An existing entry brings its own notebook when it loads.
-        if (isNew() && notebookId.getValue() == null && available != null && !available.isEmpty()) {
+        // An empty list says nothing: a locked journal returns one too.
+        if (available == null || available.isEmpty()) return;
+        String current = notebookId.getValue();
+        for (Notebook n : available) {
+            if (n.getId().equals(current)) return;
+        }
+        if (isNew()) {
             notebookId.setValue(available.get(0).getId());
+        } else if (original != null) {
+            repository().getEntry(entryId, stored -> {
+                if (stored == null || original == null) return;
+                original.setNotebookId(stored.getNotebookId());
+                notebookId.setValue(stored.getNotebookId());
+            });
         }
     }
 
@@ -129,14 +147,30 @@ public class EntryEditorViewModel extends DearestViewModel {
         tagNames.setValue(next);
     }
 
+    /** Saves and finishes, but only once the text is stored: a failure keeps the editor open. */
     public void save(String title, String body) {
+        closing = true;
+        // New text with no notebook to hold it would be dropped by closing now.
+        if (isNew() && notebookId.getValue() == null
+                && !(normalize(title).isEmpty() && normalize(body).isEmpty())) {
+            closing = false;
+            error.setValue(getApplication().getString(R.string.error_generic));
+            return;
+        }
         persist(title, body);
-        finished.setValue(true);
+        finishWhenStored();
     }
 
     /** Saves without closing the editor. Safe to call repeatedly; no-ops when nothing changed. */
     public void autosave(String title, String body) {
         persist(title, body);
+    }
+
+    private void finishWhenStored() {
+        if (closing && pendingWrites == 0) {
+            closing = false;
+            finished.setValue(true);
+        }
     }
 
     private void persist(String title, String body) {
@@ -174,11 +208,22 @@ public class EntryEditorViewModel extends DearestViewModel {
 
         // Roll back the optimistic state if the write fails (e.g. the vault locked meanwhile),
         // so the next autosave or save retries instead of assuming the change is stored.
+        pendingWrites++;
         repository().saveEntryWithTags(toSave, tags, (ok, err) -> {
-            if (ok || original != toSave) return;
-            original = previous;
-            originalTagNames = previousTags;
-            entryId = previousId;
+            pendingWrites--;
+            if (!ok) {
+                if (original == toSave) {
+                    original = previous;
+                    originalTagNames = previousTags;
+                    entryId = previousId;
+                }
+                if (closing) {
+                    closing = false;
+                    error.setValue(err);
+                }
+                return;
+            }
+            finishWhenStored();
         });
     }
 
@@ -192,16 +237,16 @@ public class EntryEditorViewModel extends DearestViewModel {
             if (ok) {
                 finished.setValue(true);
             } else {
-                deleteError.setValue(err);
+                error.setValue(err);
             }
         });
     }
 
-    /** A message to show once for a failed delete; the editor stays open. */
-    public LiveData<String> deleteError() { return deleteError; }
+    /** A message to show once for a failed save or delete; the editor stays open. */
+    public LiveData<String> error() { return error; }
 
-    public void deleteErrorShown() {
-        deleteError.setValue(null);
+    public void errorShown() {
+        error.setValue(null);
     }
 
     public boolean hasUnsavedChanges(String title, String body) {

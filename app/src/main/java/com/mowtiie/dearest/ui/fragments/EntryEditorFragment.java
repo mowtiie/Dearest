@@ -43,6 +43,7 @@ public class EntryEditorFragment extends Fragment {
     private static final String ARG_NOTEBOOK_ID = "notebookId";
     private static final String ARG_STANDALONE = "standalone";
     private static final String STATE_ENTRY_ID = "savedEntryId";
+    private static final String STATE_UNFILLED = "unfilled";
     private static final long AUTOSAVE_DELAY_MS = 2000L;
 
     /**
@@ -67,6 +68,14 @@ public class EntryEditorFragment extends Fragment {
     private final Runnable autosaveRunnable = this::autosave;
     private boolean shouldPopulate;
     private boolean finishing;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Fields that were never filled, because the entry had not loaded, still need it.
+        shouldPopulate = savedInstanceState == null
+                || savedInstanceState.getBoolean(STATE_UNFILLED);
+    }
 
     @Nullable
     @Override
@@ -100,7 +109,6 @@ public class EntryEditorFragment extends Fragment {
         binding.editorToolbar.setTitle(viewModel.isNew() ? R.string.editor_title_new : R.string.editor_title_edit);
         updateMenu();
 
-        shouldPopulate = (savedInstanceState == null);
         viewModel.entry().observe(getViewLifecycleOwner(), entry -> {
             if (shouldPopulate && entry != null) {
                 binding.editorTitle.setText(entry.getTitle());
@@ -108,10 +116,10 @@ public class EntryEditorFragment extends Fragment {
                 shouldPopulate = false;
             }
         });
-        viewModel.deleteError().observe(getViewLifecycleOwner(), message -> {
+        viewModel.error().observe(getViewLifecycleOwner(), message -> {
             if (message == null) return;
             Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
-            viewModel.deleteErrorShown();
+            viewModel.errorShown();
         });
         viewModel.finished().observe(getViewLifecycleOwner(), done -> {
             if (Boolean.TRUE.equals(done)) {
@@ -155,6 +163,7 @@ public class EntryEditorFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         if (viewModel != null) outState.putString(STATE_ENTRY_ID, viewModel.entryId());
+        outState.putBoolean(STATE_UNFILLED, shouldPopulate);
     }
 
     @Override

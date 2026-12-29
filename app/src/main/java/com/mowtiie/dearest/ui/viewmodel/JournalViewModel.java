@@ -4,6 +4,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -12,6 +13,7 @@ import androidx.lifecycle.Transformations;
 import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.data.model.Tag;
+import com.mowtiie.dearest.data.repository.DearestRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,7 +44,12 @@ public class JournalViewModel extends DearestViewModel {
     private String pendingQuery = "";
 
     public JournalViewModel(@NonNull Application application) {
-        super(application);
+        this(application, null);
+    }
+
+    @VisibleForTesting
+    public JournalViewModel(@NonNull Application application, DearestRepository repository) {
+        super(application, repository);
 
         notebooks = repository().observeNotebooks();
         tags = repository().observeTags();
@@ -57,7 +64,8 @@ public class JournalViewModel extends DearestViewModel {
 
         // notebooks() is a switchMap, so it only holds a value while something observes it. Keep it
         // active so notebookForNewEntry() can fall back to the first notebook.
-        entries.addSource(notebooks, n -> {});
+        entries.addSource(notebooks, this::dropDeletedNotebook);
+        entries.addSource(tags, this::dropDeletedTags);
         entries.addSource(notebookEntries, e -> recompute());
         entries.addSource(entryTagLinks, m -> recompute());
         entries.addSource(selectedTagIds, s -> recompute());
@@ -124,6 +132,23 @@ public class JournalViewModel extends DearestViewModel {
         if (id != null) return id;
         List<Notebook> list = notebooks.getValue();
         return (list != null && !list.isEmpty()) ? list.get(0).getId() : null;
+    }
+
+    // An empty list says nothing here: a locked journal returns one too.
+    private void dropDeletedNotebook(@Nullable List<Notebook> list) {
+        String id = selectedNotebookId.getValue();
+        if (id != null && list != null && !list.isEmpty() && findById(list, id) == null) {
+            selectedNotebookId.setValue(null);
+        }
+    }
+
+    private void dropDeletedTags(@Nullable List<Tag> list) {
+        Set<String> selected = selectedTagIds.getValue();
+        if (selected == null || selected.isEmpty() || list == null || list.isEmpty()) return;
+        Set<String> existing = new HashSet<>();
+        for (Tag t : list) existing.add(t.getId());
+        Set<String> kept = new HashSet<>(selected);
+        if (kept.retainAll(existing)) selectedTagIds.setValue(kept);
     }
 
     private void updateFiltering() {

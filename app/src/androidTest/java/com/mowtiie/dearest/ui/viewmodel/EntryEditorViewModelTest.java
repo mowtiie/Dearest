@@ -138,8 +138,9 @@ public class EntryEditorViewModelTest {
     public void ensureNotebookDoesNotOverrideAChoice() {
         openNew();
 
-        onMain(() -> vm.ensureNotebook(Collections.singletonList(
-                new Notebook("other", "o", null, 0, 1L))));
+        onMain(() -> vm.ensureNotebook(Arrays.asList(
+                new Notebook("other", "o", null, 0, 1L),
+                new Notebook(nb, "n", null, 1, 1L))));
 
         assertEquals(nb, vm.notebookId().getValue());
     }
@@ -222,8 +223,35 @@ public class EntryEditorViewModelTest {
 
         onMain(() -> vm.save("title", "body"));
 
-        assertEquals(Boolean.TRUE, vm.finished().getValue());
+        TestRepository.await("editor finishes", () -> Boolean.TRUE.equals(vm.finished().getValue()));
         assertNotNull(onlyEntry());
+    }
+
+    @Test
+    public void aFailedSaveKeepsTheEditorOpenAndReportsWhy() {
+        seed("e-1", "title");
+        openExisting("e-1");
+        t.lock();
+
+        onMain(() -> vm.save("title", "edited"));
+        TestRepository.await("error reported", () -> vm.error().getValue() != null);
+        assertEquals(Boolean.FALSE, vm.finished().getValue());
+
+        t.open();
+        onMain(() -> vm.save("title", "edited"));
+        TestRepository.await("editor finishes", () -> Boolean.TRUE.equals(vm.finished().getValue()));
+        assertEquals("edited", t.getEntry("e-1").getBody());
+    }
+
+    @Test
+    public void aNewEntryWhoseNotebookWasDeletedGoesIntoAnExistingOne() {
+        onMain(() -> vm.init(null, "deleted-notebook"));
+
+        onMain(() -> vm.ensureNotebook(Collections.singletonList(
+                new Notebook(nb, "n", null, 0, 1L))));
+        onMain(() -> vm.save("title", "body"));
+
+        assertEquals(nb, onlyEntry().getNotebookId());
     }
 
     // ---- Restored before the journal is open ---------------------------------------------------
@@ -290,14 +318,14 @@ public class EntryEditorViewModelTest {
         t.lock();
 
         onMain(() -> vm.delete());
-        TestRepository.await("error reported", () -> vm.deleteError().getValue() != null);
+        TestRepository.await("error reported", () -> vm.error().getValue() != null);
 
         assertEquals(t.context.getString(com.mowtiie.dearest.R.string.error_vault_locked),
-                vm.deleteError().getValue());
+                vm.error().getValue());
         assertEquals(Boolean.FALSE, vm.finished().getValue());
 
-        onMain(() -> vm.deleteErrorShown());
-        assertNull(vm.deleteError().getValue());
+        onMain(() -> vm.errorShown());
+        assertNull(vm.error().getValue());
 
         t.open();
         assertNotNull(t.getEntry("e-1"));
