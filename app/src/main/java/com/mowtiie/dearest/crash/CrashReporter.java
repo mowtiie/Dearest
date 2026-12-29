@@ -114,7 +114,7 @@ public class CrashReporter {
         String report = readReport(context);
         if (report == null) return false;
 
-        try (OutputStream out = context.getContentResolver().openOutputStream(uri)) {
+        try (OutputStream out = context.getContentResolver().openOutputStream(uri, "wt")) {
             if (out == null) return false;
             out.write(report.getBytes(StandardCharsets.UTF_8));
             return true;

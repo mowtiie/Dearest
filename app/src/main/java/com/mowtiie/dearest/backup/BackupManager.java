@@ -52,7 +52,7 @@ public final class BackupManager {
         loadUnlocked(cb, () -> Arrays.fill(password, '\0'), data -> io.execute(() -> {
             boolean ok = false;
             String message = null;
-            try (OutputStream os = appContext.getContentResolver().openOutputStream(target)) {
+            try (OutputStream os = appContext.getContentResolver().openOutputStream(target, "wt")) {
                 if (os == null) throw new IOException("Could not open the file");
                 byte[] json = BackupSerializer.toJson(data)
                         .getBytes(StandardCharsets.UTF_8);
@@ -60,7 +60,7 @@ public final class BackupManager {
                 os.write(envelope.getBytes(StandardCharsets.UTF_8));
                 ok = true;
             } catch (Exception e) {
-                message = e.getMessage();
+                message = appContext.getString(R.string.error_generic);
             } finally {
                 // BackupCrypto wipes it once used; this covers a failure before that point.
                 Arrays.fill(password, '\0');
@@ -73,7 +73,7 @@ public final class BackupManager {
         loadUnlocked(cb, () -> {}, data -> io.execute(() -> {
             boolean ok = false;
             String message = null;
-            try (OutputStream os = appContext.getContentResolver().openOutputStream(target)) {
+            try (OutputStream os = appContext.getContentResolver().openOutputStream(target, "wt")) {
                 if (os == null) throw new IOException("Could not open the file");                String content;
                 switch (format) {
                     case JSON: content = BackupSerializer.toJson(data); break;
@@ -83,7 +83,7 @@ public final class BackupManager {
                 os.write(content.getBytes(StandardCharsets.UTF_8));
                 ok = true;
             } catch (Exception e) {
-                message = e.getMessage();
+                message = appContext.getString(R.string.error_generic);
             }
             done(cb, ok, message);
         }));

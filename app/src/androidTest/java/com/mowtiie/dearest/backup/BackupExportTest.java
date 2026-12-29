@@ -20,7 +20,10 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
@@ -78,6 +81,28 @@ public class BackupExportTest {
             assertLockedFailure(t.blocking(cb -> manager.exportPlain(Uri.fromFile(target), format,
                     (ok, error) -> cb.set(new Outcome(ok, error)))));
         }
+    }
+
+    @Test
+    public void exportingOverALongerFileLeavesNothingOfIt() throws Exception {
+        try (OutputStream os = t.context.getContentResolver()
+                .openOutputStream(KeepingProvider.URI, "wt")) {
+            os.write(new byte[100_000]);
+        }
+
+        Outcome outcome = t.blocking(cb -> manager.exportPlain(KeepingProvider.URI,
+                BackupManager.Format.JSON, (ok, error) -> cb.set(new Outcome(ok, error))));
+
+        assertTrue(outcome.success);
+        ByteArrayOutputStream written = new ByteArrayOutputStream();
+        try (InputStream is = t.context.getContentResolver()
+                .openInputStream(KeepingProvider.URI)) {
+            byte[] buffer = new byte[8192];
+            for (int read; (read = is.read(buffer)) != -1; ) written.write(buffer, 0, read);
+        }
+        BackupData data = BackupSerializer.fromJson(written.toString("UTF-8"));
+        assertEquals("the body", data.entries.get(0).getBody());
+        assertEquals('}', written.toByteArray()[written.size() - 1]);
     }
 
     private Outcome exportEncrypted(char[] password) {
