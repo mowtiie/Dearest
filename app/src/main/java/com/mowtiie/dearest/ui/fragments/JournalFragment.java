@@ -4,19 +4,15 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SearchView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -29,6 +25,8 @@ import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.ui.FabMenu;
 import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.ui.NameDialogs;
+import com.mowtiie.dearest.ui.PageSearch;
+import com.mowtiie.dearest.ui.SearchHost;
 import com.mowtiie.dearest.databinding.FragmentJournalBinding;
 import com.mowtiie.dearest.ui.activities.ChangePassphraseActivity;
 import com.mowtiie.dearest.ui.activities.EntryEditorActivity;
@@ -46,6 +44,8 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
     private FragmentJournalBinding binding;
     private JournalViewModel viewModel;
     private EntryAdapter adapter;
+    private EntryAdapter resultsAdapter;
+    private PageSearch search;
     private MenuItem filterMenuItem;
 
     @Nullable
@@ -67,9 +67,11 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         binding.entriesList.setAdapter(adapter);
 
         setupFabMenu();
+        setupSearch();
 
         viewModel.entries().observe(getViewLifecycleOwner(), entries -> {
             adapter.submitList(entries);
+            resultsAdapter.submitList(entries);
             updateEmptyState();
         });
         viewModel.filtering().observe(getViewLifecycleOwner(), filtering -> updateEmptyState());
@@ -78,7 +80,6 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         viewModel.selectedTagIds().observe(getViewLifecycleOwner(), ids -> updateFilterIcon());
 
         showDetailPlaceholderIfEmpty();
-        setupToolbarMenu();
         setupPassphraseCard();
     }
 
@@ -140,6 +141,8 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        search.detach();
+        filterMenuItem = null;
         binding = null;
     }
 
@@ -195,6 +198,7 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         if (binding == null) return;
         List<Entry> entries = viewModel.entries().getValue();
         boolean empty = entries == null || entries.isEmpty();
+        search.showEmpty(empty, R.string.search_no_results);
         binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (!empty) return;
         boolean filtering = Boolean.TRUE.equals(viewModel.filtering().getValue());
@@ -202,43 +206,31 @@ public class JournalFragment extends Fragment implements EntryEditorFragment.Hos
         binding.emptySubtitle.setText(filtering ? R.string.search_no_results_hint : R.string.journal_empty_subtitle);
     }
 
-    private void setupToolbarMenu() {
-        requireActivity().addMenuProvider(new MenuProvider() {
-            @Override
-            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-                inflater.inflate(R.menu.menu_journal, menu);
+    private void setupSearch() {
+        SearchHost host = (SearchHost) requireActivity();
+        resultsAdapter = new EntryAdapter(entry -> {
+            // Two panes show the entry beside the list, which the search view would hide.
+            if (isTwoPane()) host.searchView().hide();
+            openEntry(entry.getId(), null);
+        });
+        search = new PageSearch(host, R.string.journal_search_hint, resultsAdapter, viewModel::setQuery);
+        search.setMenu(R.menu.menu_journal, this::onMenuItem);
+        Menu menu = host.searchBar().getMenu();
+        filterMenuItem = menu.findItem(R.id.action_filter);
+        updateFilterIcon();
+        checkCurrentSort(menu);
+    }
 
-                SearchView search = (SearchView) menu.findItem(R.id.action_search).getActionView();
-                if (search != null) {
-                    search.setQueryHint(getString(R.string.journal_search_hint));
-                    // Keep what is searched for out of the keyboard's learned suggestions.
-                    search.setImeOptions(search.getImeOptions() | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-                    search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                        @Override public boolean onQueryTextSubmit(String q) { return false; }
-                        @Override public boolean onQueryTextChange(String q) {
-                            viewModel.setQuery(q);
-                            return true;
-                        }
-                    });
-                }
-                filterMenuItem = menu.findItem(R.id.action_filter);
-                updateFilterIcon();
-                checkCurrentSort(menu);
-            }
-
-            @Override
-            public boolean onMenuItemSelected(@NonNull MenuItem item) {
-                int id = item.getItemId();
-                if (id == R.id.action_filter) {
-                    new JournalFilterBottomSheet().show(getChildFragmentManager(), JournalFilterBottomSheet.TAG);
-                    return true;
-                }
-                if (id == R.id.sort_newest) { viewModel.setSort(Sort.NEWEST); item.setChecked(true); return true; }
-                if (id == R.id.sort_oldest) { viewModel.setSort(Sort.OLDEST); item.setChecked(true); return true; }
-                if (id == R.id.sort_title)  { viewModel.setSort(Sort.TITLE);  item.setChecked(true); return true; }
-                return false;
-            }
-        }, getViewLifecycleOwner());
+    private boolean onMenuItem(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_filter) {
+            new JournalFilterBottomSheet().show(getChildFragmentManager(), JournalFilterBottomSheet.TAG);
+            return true;
+        }
+        if (id == R.id.sort_newest) { viewModel.setSort(Sort.NEWEST); item.setChecked(true); return true; }
+        if (id == R.id.sort_oldest) { viewModel.setSort(Sort.OLDEST); item.setChecked(true); return true; }
+        if (id == R.id.sort_title)  { viewModel.setSort(Sort.TITLE);  item.setChecked(true); return true; }
+        return false;
     }
 
     private void updateFilterIcon() {

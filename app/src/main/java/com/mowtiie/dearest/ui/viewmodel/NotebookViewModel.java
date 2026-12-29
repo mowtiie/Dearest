@@ -44,6 +44,11 @@ public class NotebookViewModel extends DearestViewModel {
     }
 
     public LiveData<List<Notebook>> notebooks()   { return notebooks; }
+
+    /** Unfiltered; filled while {@link #notebooks()} is observed. */
+    @Nullable
+    public List<Notebook> allNotebooks()          { return allNotebooks.getValue(); }
+
     public LiveData<Sort>           sort()        { return sort; }
     public LiveData<Boolean>        canReorder()  { return canReorder; }
 

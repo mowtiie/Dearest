@@ -3,17 +3,13 @@ package com.mowtiie.dearest.ui.fragments;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SearchView;
-import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -23,6 +19,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.ui.InsetsUtil;
 import com.mowtiie.dearest.ui.NameDialogs;
+import com.mowtiie.dearest.ui.PageSearch;
+import com.mowtiie.dearest.ui.SearchHost;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.databinding.FragmentNotebooksBinding;
 import com.mowtiie.dearest.ui.adapters.NotebookAdapter;
@@ -38,6 +36,8 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
     private FragmentNotebooksBinding binding;
     private NotebookViewModel viewModel;
     private NotebookAdapter adapter;
+    private NotebookAdapter resultsAdapter;
+    private PageSearch search;
     private ItemTouchHelper touchHelper;
     private boolean dragging;
     private boolean reorderEnabled = true;
@@ -66,55 +66,43 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
                 NameDialogs.notebook(requireContext(), R.string.add_notebook_title, null, null,
                         (name, description) -> viewModel.createNotebook(name, description)));
 
+        setupSearch();
+
         viewModel.notebooks().observe(getViewLifecycleOwner(), notebooks -> {
             if (!dragging) adapter.setItems(notebooks);
-            binding.notebooksEmpty.setVisibility(
-                    (notebooks == null || notebooks.isEmpty()) ? View.VISIBLE : View.GONE);
+            boolean empty = notebooks == null || notebooks.isEmpty();
+            binding.notebooksEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+            resultsAdapter.setItems(notebooks);
+            search.showEmpty(empty, R.string.notebooks_empty);
         });
         viewModel.canReorder().observe(getViewLifecycleOwner(), can -> {
             reorderEnabled = Boolean.TRUE.equals(can);
             adapter.setReorderEnabled(reorderEnabled);
         });
-
-        setupToolbarMenu();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        search.detach();
         binding = null;
     }
 
-    private void setupToolbarMenu() {
-        requireActivity().addMenuProvider(new MenuProvider() {
-            @Override
-            public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-                inflater.inflate(R.menu.menu_notebooks, menu);
-                SearchView search = (SearchView) menu.findItem(R.id.action_search).getActionView();
-                if (search != null) {
-                    search.setQueryHint(getString(R.string.notebooks_search_hint));
-                    // Keep what is searched for out of the keyboard's learned suggestions.
-                    search.setImeOptions(search.getImeOptions() | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-                    search.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-                        @Override public boolean onQueryTextSubmit(String q) { return false; }
-                        @Override public boolean onQueryTextChange(String q) {
-                            viewModel.setQuery(q);
-                            return true;
-                        }
-                    });
-                }
-                checkCurrentSort(menu);
-            }
+    private void setupSearch() {
+        SearchHost host = (SearchHost) requireActivity();
+        resultsAdapter = new NotebookAdapter(this);
+        resultsAdapter.setReorderEnabled(false);
+        search = new PageSearch(host, R.string.notebooks_search_hint, resultsAdapter, viewModel::setQuery);
+        search.setMenu(R.menu.menu_notebooks, this::onMenuItem);
+        checkCurrentSort(host.searchBar().getMenu());
+    }
 
-            @Override
-            public boolean onMenuItemSelected(@NonNull MenuItem item) {
-                int id = item.getItemId();
-                if (id == R.id.sort_manual)    { viewModel.setSort(Sort.MANUAL);    item.setChecked(true); return true; }
-                if (id == R.id.sort_name_asc)  { viewModel.setSort(Sort.NAME_ASC);  item.setChecked(true); return true; }
-                if (id == R.id.sort_name_desc) { viewModel.setSort(Sort.NAME_DESC); item.setChecked(true); return true; }
-                return false;
-            }
-        }, getViewLifecycleOwner());
+    private boolean onMenuItem(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.sort_manual)    { viewModel.setSort(Sort.MANUAL);    item.setChecked(true); return true; }
+        if (id == R.id.sort_name_asc)  { viewModel.setSort(Sort.NAME_ASC);  item.setChecked(true); return true; }
+        if (id == R.id.sort_name_desc) { viewModel.setSort(Sort.NAME_DESC); item.setChecked(true); return true; }
+        return false;
     }
 
     private void checkCurrentSort(Menu menu) {
@@ -139,7 +127,8 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
 
     @Override
     public void onDelete(Notebook notebook) {
-        List<Notebook> all = viewModel.notebooks().getValue();
+        // Every notebook, not only those a search has left on screen.
+        List<Notebook> all = viewModel.allNotebooks();
         if (all != null && all.size() <= 1) {
             toast(getString(R.string.cannot_delete_last));
             return;

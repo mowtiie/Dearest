@@ -13,10 +13,11 @@ import androidx.recyclerview.widget.ListAdapter;
 import com.google.android.material.listitem.ListItemViewHolder;
 import com.mowtiie.dearest.R;
 import com.mowtiie.dearest.data.model.Tag;
+import com.mowtiie.dearest.data.model.TagUsage;
 
 import java.util.List;
 
-public class TagAdapter extends ListAdapter<Tag, TagAdapter.TagViewHolder> {
+public class TagAdapter extends ListAdapter<TagUsage, TagAdapter.TagViewHolder> {
 
     public interface Listener {
         void onRename(Tag tag);
@@ -30,12 +31,12 @@ public class TagAdapter extends ListAdapter<Tag, TagAdapter.TagViewHolder> {
         this.listener = listener;
     }
 
-    private static final DiffUtil.ItemCallback<Tag> DIFF = new DiffUtil.ItemCallback<Tag>() {
-        @Override public boolean areItemsTheSame(@NonNull Tag a, @NonNull Tag b) {
-            return a.getId().equals(b.getId());
+    private static final DiffUtil.ItemCallback<TagUsage> DIFF = new DiffUtil.ItemCallback<TagUsage>() {
+        @Override public boolean areItemsTheSame(@NonNull TagUsage a, @NonNull TagUsage b) {
+            return a.tag.getId().equals(b.tag.getId());
         }
-        @Override public boolean areContentsTheSame(@NonNull Tag a, @NonNull Tag b) {
-            return a.hasSameContentAs(b);
+        @Override public boolean areContentsTheSame(@NonNull TagUsage a, @NonNull TagUsage b) {
+            return a.entryCount == b.entryCount && a.tag.hasSameContentAs(b.tag);
         }
     };
 
@@ -54,24 +55,29 @@ public class TagAdapter extends ListAdapter<Tag, TagAdapter.TagViewHolder> {
 
     /** Rows that stay keep their old corners unless rebound when the list changes around them. */
     @Override
-    public void onCurrentListChanged(@NonNull List<Tag> previous, @NonNull List<Tag> current) {
+    public void onCurrentListChanged(@NonNull List<TagUsage> previous, @NonNull List<TagUsage> current) {
         notifyItemRangeChanged(0, current.size(), Boolean.TRUE);
     }
 
     static class TagViewHolder extends ListItemViewHolder {
         private final View card;
         private final TextView name;
+        private final TextView count;
         private final ImageButton delete;
 
         TagViewHolder(@NonNull View itemView) {
             super(itemView);
             card = itemView.findViewById(R.id.item_card);
             name = itemView.findViewById(R.id.tag_name);
+            count = itemView.findViewById(R.id.tag_count);
             delete = itemView.findViewById(R.id.delete_button);
         }
 
-        void show(Tag tag, Listener listener) {
+        void show(TagUsage usage, Listener listener) {
+            Tag tag = usage.tag;
             name.setText(tag.getName());
+            count.setText(count.getResources().getQuantityString(
+                    R.plurals.tag_entry_count, usage.entryCount, usage.entryCount));
             card.setOnClickListener(v -> listener.onRename(tag));
             delete.setOnClickListener(v -> listener.onDelete(tag));
         }

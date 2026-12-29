@@ -5,12 +5,16 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -20,9 +24,12 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.mowtiie.dearest.DearestApp;
 import com.mowtiie.dearest.R;
+import com.mowtiie.dearest.ui.InsetsUtil;
+import com.mowtiie.dearest.ui.SearchHost;
 import com.mowtiie.dearest.crash.CrashReporter;
 import androidx.lifecycle.ViewModelProvider;
 import com.mowtiie.dearest.ui.viewmodel.BackupViewModel;
@@ -32,9 +39,11 @@ import com.mowtiie.dearest.data.repository.DearestRepository;
 import com.mowtiie.dearest.databinding.ActivityMainBinding;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.navigationrail.NavigationRailView;
+import com.google.android.material.search.SearchBar;
+import com.google.android.material.search.SearchView;
 import com.google.android.material.snackbar.Snackbar;
 
-public class MainActivity extends DearestActivity {
+public class MainActivity extends DearestActivity implements SearchHost {
 
     private static final String STATE_RAIL_EXPANDED = "rail_expanded";
 
@@ -86,9 +95,11 @@ public class MainActivity extends DearestActivity {
         appBarConfiguration = places.build();
         NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
 
+        setupSearch(drawer);
         navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
             MenuItem place = menu.findItem(destination.getId());
             if (place != null) place.setChecked(true);
+            showBarFor(destination.getId());
         });
         if (drawer != null) setupDrawer(drawer);
         if (binding.navRail != null) setupRail(binding.navRail, savedInstanceState);
@@ -100,6 +111,7 @@ public class MainActivity extends DearestActivity {
         observeBackups();
         DearestApp.from(this).lockState().observe(this, locked -> {
             updateLockNow();
+            if (Boolean.TRUE.equals(locked)) closeSearch();
             if (Boolean.FALSE.equals(locked)) backupViewModel.onUnlocked();
             if (Boolean.FALSE.equals(locked) && !crashDialogShown) {
                 crashDialogShown = true;
@@ -131,6 +143,86 @@ public class MainActivity extends DearestActivity {
     private void updateLockNow() {
         navigationMenu().findItem(R.id.action_lock_now)
                 .setVisible(DearestApp.from(this).keyManager().hasPassphrase());
+    }
+
+    @NonNull
+    @Override
+    public SearchBar searchBar() {
+        return binding.searchBar;
+    }
+
+    @NonNull
+    @Override
+    public SearchView searchView() {
+        return binding.search.getRoot();
+    }
+
+    @NonNull
+    @Override
+    public RecyclerView searchResults() {
+        return binding.search.searchResults;
+    }
+
+    @NonNull
+    @Override
+    public TextView searchEmpty() {
+        return binding.search.searchEmpty;
+    }
+
+    private void setupSearch(@Nullable DrawerLayout drawer) {
+        SearchBar bar = binding.searchBar;
+        SearchView view = searchView();
+        view.setupWithSearchBar(bar);
+        // Keep what is searched for out of the keyboard's learned suggestions.
+        EditText input = view.getEditText();
+        input.setImeOptions(input.getImeOptions() | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        InsetsUtil.limitContentWidth(searchResults());
+
+        // Wide screens keep the bar's own search icon, the rail being their menu.
+        if (drawer != null) {
+            bar.setNavigationIcon(R.drawable.ic_menu);
+            bar.setNavigationContentDescription(R.string.cd_open_navigation);
+            bar.setNavigationOnClickListener(v -> drawer.openDrawer(GravityCompat.START));
+        }
+
+        OnBackPressedCallback closeOnBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() {
+                view.hide();
+            }
+        };
+        view.addTransitionListener((v, previous, state) -> {
+            if (state == SearchView.TransitionState.SHOWING
+                    || state == SearchView.TransitionState.SHOWN) {
+                if (!closeOnBack.isEnabled()) {
+                    // Added again, so that it comes before the navigation controller's own.
+                    closeOnBack.remove();
+                    getOnBackPressedDispatcher().addCallback(this, closeOnBack);
+                    closeOnBack.setEnabled(true);
+                }
+                if (drawer != null) drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+            } else if (state == SearchView.TransitionState.HIDDEN) {
+                closeOnBack.setEnabled(false);
+                input.setText("");
+                if (drawer != null) drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+            }
+        });
+    }
+
+    private void closeSearch() {
+        if (searchView().isShowing()) searchView().hide();
+    }
+
+    /** Swaps the title bar for the search bar on the pages that can be searched, and empties it. */
+    private void showBarFor(int destination) {
+        boolean searchable = destination == R.id.journalFragment
+                || destination == R.id.notebooksFragment || destination == R.id.tagsFragment;
+        binding.toolbar.setVisibility(searchable ? View.GONE : View.VISIBLE);
+        binding.searchBar.setVisibility(searchable ? View.VISIBLE : View.GONE);
+        closeSearch();
+        binding.searchBar.getMenu().clear();
+        binding.searchBar.setOnMenuItemClickListener(null);
+        searchResults().setAdapter(null);
+        searchEmpty().setVisibility(View.GONE);
     }
 
     private void setupDrawer(DrawerLayout drawer) {
@@ -208,6 +300,8 @@ public class MainActivity extends DearestActivity {
             return;
         }
         DearestRepository repository = DearestApp.from(this).repository();
+        // The prompt belongs to the page, which the search view would cover.
+        closeSearch();
         // A snapshot redelivered after a rotation only gets what is left of its window.
         int remainingMs = (int) deleted.remainingMs();
         if (remainingMs <= 0) {
@@ -259,7 +353,7 @@ public class MainActivity extends DearestActivity {
     private void applyInsets() {
         View content = binding.mainContent;
         View appBar = binding.appBar;
-        ViewCompat.setOnApplyWindowInsetsListener(content, (v, wi) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainFrame, (v, wi) -> {
             Insets bars = wi.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
             // Wide screens edit entries here, beside the list, so the keyboard counts too.
@@ -268,10 +362,14 @@ public class MainActivity extends DearestActivity {
             boolean rtl = v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             boolean rail = binding.navRail != null;
             appBar.setPadding(0, bars.top, 0, 0);
-            v.setPadding(rail && !rtl ? 0 : bars.left, 0, rail && rtl ? 0 : bars.right, bottom);
+            content.setPadding(rail && !rtl ? 0 : bars.left, 0, rail && rtl ? 0 : bars.right, bottom);
+            // Only the search view is given the insets; it covers the page and clears its own bars.
+            searchResults().setPadding(searchResults().getPaddingLeft(), searchResults().getPaddingTop(),
+                    searchResults().getPaddingRight(), bottom);
+            ViewCompat.dispatchApplyWindowInsets(searchView(), wi);
             return WindowInsetsCompat.CONSUMED;
         });
-        ViewCompat.requestApplyInsets(content);
+        ViewCompat.requestApplyInsets(binding.mainFrame);
     }
 
     @Override
