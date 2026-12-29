@@ -14,6 +14,7 @@ public class DisplayPrefs {
     private static final String KEY_ALLOW_SCREENSHOTS_1_0 = "allow_screenshots";
 
     private static final String KEY_PASSPHRASE_CARD_DISMISSED = "passphrase_card_dismissed";
+    private static final String KEY_SORT = "sort_";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT  = "light";
@@ -65,6 +66,15 @@ public class DisplayPrefs {
 
     public void setPrivacyScreenEnabled(boolean enabled) {
         prefs.edit().putBoolean(KEY_PRIVACY_SCREEN, enabled).apply();
+    }
+
+    /** The order last chosen on a page, or null if none was. */
+    public String getSort(String page) {
+        return prefs.getString(KEY_SORT + page, null);
+    }
+
+    public void setSort(String page, String order) {
+        prefs.edit().putString(KEY_SORT + page, order).apply();
     }
 
     public boolean isPassphraseCardDismissed() {

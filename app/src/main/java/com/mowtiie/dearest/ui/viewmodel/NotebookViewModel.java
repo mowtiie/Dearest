@@ -26,9 +26,11 @@ public class NotebookViewModel extends DearestViewModel {
         void onResult(boolean success, @Nullable String error);
     }
 
+    private static final String SORT_PAGE = "notebooks";
+
     private final LiveData<List<Notebook>> allNotebooks;
     private final MutableLiveData<String> query = new MutableLiveData<>("");
-    private final MutableLiveData<Sort> sort = new MutableLiveData<>(Sort.MANUAL);
+    private final MutableLiveData<Sort> sort = new MutableLiveData<>();
     private final MediatorLiveData<List<Notebook>> notebooks = new MediatorLiveData<>();
     private final MediatorLiveData<Boolean> canReorder = new MediatorLiveData<>();
 
@@ -39,6 +41,7 @@ public class NotebookViewModel extends DearestViewModel {
     @VisibleForTesting
     public NotebookViewModel(@NonNull Application application, DearestRepository repository) {
         super(application, repository);
+        sort.setValue(savedSort(SORT_PAGE, Sort.MANUAL));
         allNotebooks = repository().observeNotebooks();
 
         notebooks.addSource(allNotebooks, x -> recompute());
@@ -65,7 +68,10 @@ public class NotebookViewModel extends DearestViewModel {
     }
 
     public void setSort(Sort s) {
-        if (s != null && s != sort.getValue()) sort.setValue(s);
+        if (s != null && s != sort.getValue()) {
+            sort.setValue(s);
+            saveSort(SORT_PAGE, s);
+        }
     }
 
     /** @return the new notebook's id, or null if the name was blank and nothing was made. */

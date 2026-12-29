@@ -43,6 +43,19 @@ public abstract class DearestViewModel extends AndroidViewModel {
         return repository != null ? repository : app().repository();
     }
 
+    /** The order last chosen on a page. An unknown one, say from a newer version, is ignored. */
+    protected <E extends Enum<E>> E savedSort(String page, E fallback) {
+        String saved = app().displayPrefs().getSort(page);
+        for (E order : fallback.getDeclaringClass().getEnumConstants()) {
+            if (order.name().equals(saved)) return order;
+        }
+        return fallback;
+    }
+
+    protected void saveSort(String page, Enum<?> order) {
+        app().displayPrefs().setSort(page, order.name());
+    }
+
     @Override
     protected void onCleared() {
         io.shutdownNow();

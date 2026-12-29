@@ -12,6 +12,7 @@ import com.mowtiie.dearest.data.model.Entry;
 import com.mowtiie.dearest.data.model.Notebook;
 import com.mowtiie.dearest.data.model.Tag;
 import com.mowtiie.dearest.data.repository.DearestRepository;
+import com.mowtiie.dearest.display.DisplayPrefs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,6 +37,9 @@ public final class TestRepository implements AutoCloseable {
     private final String dbName = "test-" + UUID.randomUUID() + ".db";
 
     public TestRepository() {
+        // Sort choices are remembered on the device; a test must not inherit another's.
+        DisplayPrefs prefs = new DisplayPrefs(context);
+        for (String page : new String[] {"journal", "notebooks", "tags"}) prefs.setSort(page, "");
         DearestDatabase.loadLibrary();
         byte[] key = new byte[32];
         Arrays.fill(key, (byte) 9);

@@ -28,10 +28,12 @@ public class JournalViewModel extends DearestViewModel {
 
     private static final long SEARCH_DEBOUNCE_MS = 250L;
 
+    private static final String SORT_PAGE = "journal";
+
     private final MutableLiveData<String> selectedNotebookId = new MutableLiveData<>();
     private final MutableLiveData<Set<String>> selectedTagIds = new MutableLiveData<>(new HashSet<>());
     private final MutableLiveData<String> query = new MutableLiveData<>("");
-    private final MutableLiveData<Sort> sort = new MutableLiveData<>(Sort.NEWEST);
+    private final MutableLiveData<Sort> sort = new MutableLiveData<>();
 
     private final LiveData<List<Notebook>> notebooks;
     private final LiveData<List<Tag>> tags;
@@ -52,6 +54,7 @@ public class JournalViewModel extends DearestViewModel {
     @VisibleForTesting
     public JournalViewModel(@NonNull Application application, DearestRepository repository) {
         super(application, repository);
+        sort.setValue(savedSort(SORT_PAGE, Sort.NEWEST));
 
         notebooks = repository().observeNotebooks();
         tags = repository().observeTags();
@@ -132,7 +135,10 @@ public class JournalViewModel extends DearestViewModel {
     }
 
     public void setSort(Sort s) {
-        if (s != null && s != sort.getValue()) sort.setValue(s);
+        if (s != null && s != sort.getValue()) {
+            sort.setValue(s);
+            saveSort(SORT_PAGE, s);
+        }
     }
 
     @Nullable

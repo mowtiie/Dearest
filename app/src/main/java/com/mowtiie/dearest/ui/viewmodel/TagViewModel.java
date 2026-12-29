@@ -29,11 +29,13 @@ public class TagViewModel extends DearestViewModel {
 
     public enum Sort { NAME_ASC, NAME_DESC, MOST_USED }
 
+    private static final String SORT_PAGE = "tags";
+
     private final LiveData<List<Tag>> tags;
     private final LiveData<Boolean> noTags;
     private final LiveData<Map<String, Set<String>>> entryTagLinks;
     private final MutableLiveData<String> query = new MutableLiveData<>("");
-    private final MutableLiveData<Sort> sort = new MutableLiveData<>(Sort.NAME_ASC);
+    private final MutableLiveData<Sort> sort = new MutableLiveData<>();
     private final MediatorLiveData<List<TagUsage>> listed = new MediatorLiveData<>();
 
     public TagViewModel(@NonNull Application application) {
@@ -43,6 +45,7 @@ public class TagViewModel extends DearestViewModel {
     @VisibleForTesting
     public TagViewModel(@NonNull Application application, DearestRepository repository) {
         super(application, repository);
+        sort.setValue(savedSort(SORT_PAGE, Sort.NAME_ASC));
         tags = repository().observeTags();
         noTags = repository().observeHasNoTags();
         entryTagLinks = repository().observeEntryTagLinks();
@@ -72,7 +75,10 @@ public class TagViewModel extends DearestViewModel {
     }
 
     public void setSort(Sort s) {
-        if (s != null && s != sort.getValue()) sort.setValue(s);
+        if (s != null && s != sort.getValue()) {
+            sort.setValue(s);
+            saveSort(SORT_PAGE, s);
+        }
     }
 
     private void recompute() {

@@ -79,6 +79,16 @@ public class TagViewModelTest {
                 v -> v.stream().anyMatch(u -> u.tag.getName().equals("Work")));
     }
 
+    @Test
+    public void theChosenOrderIsRemembered() {
+        TestRepository.runOnMain(() -> vm.setSort(TagViewModel.Sort.MOST_USED));
+
+        AtomicReference<TagViewModel> next = new AtomicReference<>();
+        TestRepository.runOnMain(() -> next.set(new TagViewModel(t.application, t.repository)));
+
+        assertEquals(TagViewModel.Sort.MOST_USED, next.get().sort().getValue());
+    }
+
     private List<String> listed(int size) {
         // Tags and their links load separately, so wait for both.
         List<TagUsage> usages = t.observeOnce(vm.listed(),
