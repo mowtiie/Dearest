@@ -93,7 +93,7 @@ gpg --import PGP_PUBLIC_KEY.asc
 Every release includes a detached `.asc` signature next to the APK. Verify it with:
 
 ```
-gpg --verify dearest-vX.X.apk.asc dearest-vX.X.apk
+gpg --verify Dearest-X.X.apk.asc Dearest-X.X.apk
 ```
 
 A valid signature looks like:
@@ -106,7 +106,14 @@ PGP is an extra check, not a replacement for `apksigner`. Verify both for the hi
 
 ## Mapping Files
 
-Each release includes a `mapping-<version>.txt` file next to the APK. Match it to the version in a crash report's header and use it with `retrace` from the Android SDK to read the stack trace.
+Each release includes a `mapping-<version>.txt` file next to the APK. Match it to the version in a crash report's header and use it with `retrace` from the Android SDK to read the stack trace. [Crash reports](docs/CRASH_REPORTS.md) has the steps.
+
+## Documentation
+
+* [Privacy policy](PRIVACY.md)
+* [Changelog](CHANGELOG.md)
+* [Building from source](docs/BUILDING.md)
+* [Architecture and security model](docs/SPEC.md)
 
 ## License
 

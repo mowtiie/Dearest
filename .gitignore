@@ -14,3 +14,8 @@
 .cxx
 local.properties
 keystore.properties
+
+# Signing keys and release files
+*.jks
+*.keystore
+/release/
