@@ -6,10 +6,12 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -22,6 +24,7 @@ import com.mowtiie.dearest.ui.NameDialogs;
 import com.mowtiie.dearest.ui.PageSearch;
 import com.mowtiie.dearest.ui.SearchHost;
 import com.mowtiie.dearest.data.model.Notebook;
+import com.mowtiie.dearest.databinding.DialogMoveEntriesBinding;
 import com.mowtiie.dearest.databinding.FragmentNotebooksBinding;
 import com.mowtiie.dearest.ui.adapters.NotebookAdapter;
 import com.mowtiie.dearest.ui.viewmodel.NotebookViewModel;
@@ -134,6 +137,8 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
             return;
         }
         viewModel.countEntries(notebook.getId(), count -> {
+            // The answer can arrive after the screen has gone.
+            if (getContext() == null) return;
             if (count == 0) {
                 confirmDeleteEmpty(notebook);
             } else {
@@ -164,20 +169,30 @@ public class NotebooksFragment extends Fragment implements NotebookAdapter.Liste
                 if (!n.getId().equals(notebook.getId())) others.add(n);
             }
         }
-        String[] names = new String[others.size()];
-        for (int i = 0; i < others.size(); i++) names[i] = others.get(i).getName();
-
-        new SecureDialogBuilder(requireContext())
+        DialogMoveEntriesBinding view = DialogMoveEntriesBinding.inflate(getLayoutInflater());
+        view.moveMessage.setText(getResources().getQuantityString(
+                R.plurals.delete_notebook_move_message, count, count));
+        AlertDialog dialog = new SecureDialogBuilder(requireContext())
                 .setTitle(R.string.delete_notebook_move_title)
-                .setMessage(getString(R.string.delete_notebook_move_message, count))
+                .setView(view.getRoot())
                 .setNegativeButton(android.R.string.cancel, null)
-                .setItems(names, (d, which) ->
-                        deleteNotebook(notebook.getId(), others.get(which).getId()))
-                .show();
+                .create();
+        for (Notebook other : others) {
+            TextView option = (TextView) getLayoutInflater()
+                    .inflate(R.layout.item_move_option, view.moveOptions, false);
+            option.setText(other.getName());
+            option.setOnClickListener(v -> {
+                dialog.dismiss();
+                deleteNotebook(notebook.getId(), other.getId());
+            });
+            view.moveOptions.addView(option);
+        }
+        dialog.show();
     }
 
     private void deleteNotebook(String id, @Nullable String moveToId) {
         viewModel.deleteNotebook(id, moveToId, (success, error) -> {
+            if (getContext() == null) return;
             if (success) {
                 toast(getString(R.string.notebook_deleted));
             } else if (error != null) {

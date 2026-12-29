@@ -159,7 +159,10 @@
     <string name="delete_notebook_title">Delete notebook?</string>
     <string name="delete_notebook_message">It\'s empty, so nothing will be lost.</string>
     <string name="delete_notebook_move_title">Where should its entries go?</string>
-    <string name="delete_notebook_move_message">This notebook still has %1$d entries. Pick another notebook for them, and this one will be deleted right after.</string>
+    <plurals name="delete_notebook_move_message">
+        <item quantity="one">This notebook still has %1$d entry. Pick another notebook for it, and this one will be deleted right after.</item>
+        <item quantity="other">This notebook still has %1$d entries. Pick another notebook for them, and this one will be deleted right after.</item>
+    </plurals>
     <string name="cannot_delete_last">You\'ll need to keep at least one notebook.</string>
     <string name="notebook_deleted">Notebook deleted</string>
     <string name="cd_drag_handle">Reorder</string>
