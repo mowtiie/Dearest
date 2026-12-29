@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1] - 2026-12-30
+
 ### Added
 
 - The passphrase is now optional. Dearest opens straight into the journal, and you can set, change or remove a passphrase in Settings. If you already have one, nothing changes.
@@ -75,5 +77,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 First release: an encrypted, offline diary with notebooks, tags, search, a calendar, biometric unlock, auto-lock, a daily reminder, and encrypted backups or plain exports.
 
-[Unreleased]: https://github.com/mowtiie/Dearest/compare/v1.0...HEAD
+[Unreleased]: https://github.com/mowtiie/Dearest/compare/v1.1...HEAD
+[1.1]: https://github.com/mowtiie/Dearest/compare/v1.0...v1.1
 [1.0]: https://github.com/mowtiie/Dearest/releases/tag/v1.0
