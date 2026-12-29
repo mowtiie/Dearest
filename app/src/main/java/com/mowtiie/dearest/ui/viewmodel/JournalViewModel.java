@@ -41,6 +41,7 @@ public class JournalViewModel extends DearestViewModel {
     private final MediatorLiveData<List<Entry>> entries = new MediatorLiveData<>();
     private final MediatorLiveData<Boolean> filtering = new MediatorLiveData<>();
     private final Runnable applyQuery = this::commitQuery;
+    private final Runnable recompute = this::recompute;
     private String pendingQuery = "";
 
     public JournalViewModel(@NonNull Application application) {
@@ -66,12 +67,16 @@ public class JournalViewModel extends DearestViewModel {
         // active so notebookForNewEntry() can fall back to the first notebook.
         entries.addSource(notebooks, this::dropDeletedNotebook);
         entries.addSource(tags, this::dropDeletedTags);
-        entries.addSource(notebookEntries, e -> recompute());
-        entries.addSource(entryTagLinks, m -> recompute());
-        entries.addSource(selectedTagIds, s -> recompute());
-        entries.addSource(selectedNotebookId, id -> recompute());
-        entries.addSource(query, q -> recompute());
-        entries.addSource(sort, s -> recompute());
+        entries.addSource(notebookEntries, e -> scheduleRecompute());
+        entries.addSource(entryTagLinks, m -> {
+            // The links only change what is listed while a tag filter is on.
+            Set<String> wanted = selectedTagIds.getValue();
+            if (wanted != null && !wanted.isEmpty()) scheduleRecompute();
+        });
+        entries.addSource(selectedTagIds, s -> scheduleRecompute());
+        entries.addSource(selectedNotebookId, id -> scheduleRecompute());
+        entries.addSource(query, q -> scheduleRecompute());
+        entries.addSource(sort, s -> scheduleRecompute());
 
         filtering.addSource(selectedNotebookId, id -> updateFiltering());
         filtering.addSource(selectedTagIds, ids -> updateFiltering());
@@ -166,6 +171,12 @@ public class JournalViewModel extends DearestViewModel {
 
     public void deleteEntry(String entryId) {
         repository().deleteEntry(entryId);
+    }
+
+    // Several inputs often change together; filter and sort once for all of them.
+    private void scheduleRecompute() {
+        main.removeCallbacks(recompute);
+        main.post(recompute);
     }
 
     private void recompute() {
