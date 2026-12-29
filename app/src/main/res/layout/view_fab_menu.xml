@@ -6,12 +6,11 @@
     android:layout_height="match_parent"
     android:clipChildren="false">
 
+    <!-- Invisible: it only catches the tap that closes the menu. -->
     <View
         android:id="@+id/fab_menu_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:alpha="0.9"
-        android:background="?attr/colorSurface"
         android:importantForAccessibility="no"
         android:visibility="gone" />
 
