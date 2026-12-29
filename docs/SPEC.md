@@ -86,17 +86,17 @@ A new journal starts with one notebook. The last notebook cannot be deleted from
 
 ## Navigation
 
-`MainActivity` holds a navigation drawer, or a navigation rail on wide screens, with five pages:
+`MainActivity` holds a navigation drawer, or a navigation rail on wide screens, with five pages. Journal, Notebooks and Tags have a search bar in place of a title bar, which opens a search view over the page. The pages are:
 
 | Page | Leads to |
 |---|---|
 | Journal | entry editor, filter sheet, and a menu to create an entry, notebook or tag |
 | Notebooks | dialogs to add, edit, move entries and delete |
-| Tags | dialogs to add, rename and delete |
+| Tags | search, sort by name or use, dialogs to add, rename and delete |
 | Calendar | entry editor |
-| Settings | set, change or remove the passphrase; import and export; license |
+| Settings | sheets to set, change or remove the passphrase; import and export; license |
 
-The menu also has Lock now while a passphrase is set. The entry editor opens sheets to pick the notebook and tags. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, the rail replaces the drawer, Journal and Calendar use two panes and the editor opens beside the list.
+The menu also has Lock now while a passphrase is set. The entry editor opens sheets to pick or create the notebook and tags. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, the rail replaces the drawer, Journal and Calendar use two panes and the editor opens beside the list.
 
 ## Permissions
 

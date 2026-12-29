@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The passphrase is now optional. Dearest opens straight into the journal, and you can set, change or remove a passphrase in Settings. If you already have one, nothing changes.
 - A navigation drawer (a rail on wide screens), with Tags as its own page.
 - A menu on the journal's add button to create an entry, a notebook or a tag.
+- Search and sort on the Tags page, which now shows how many entries have each tag.
 - Import reads a plain JSON export as well as an encrypted backup.
 - The license has its own page.
 - Undo for a deleted entry, for 8 seconds.
@@ -20,7 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- The editor has open, borderless fields, like a note app. Notebook and tags are chosen from searchable sheets, where you can also create a tag.
+- The editor has open, borderless fields, like a note app. Notebook and tags are chosen from searchable sheets, where you can also create them.
+- Journal, Notebooks and Tags have a Material search bar that opens a full search view.
+- Entries, notebooks and tags are shown as grouped list items.
+- The passphrase is set, changed and removed in a bottom sheet.
 - Settings: app lock moved into Security, and Backup and restore has Import and Export in place of a separate screen.
 - "Privacy screen" and "Allow screenshots" are now one setting. If you had allowed screenshots, they stay allowed.
 - Lock now moved from Settings to the menu, and shows when you have a passphrase.
@@ -34,6 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - An editor that Android restored in the background could save over its entry, or save a new entry twice.
 - The "No entries on this day" message in the calendar is centered.
+- The Theme, Contrast and Auto-lock choices use the same dialog colors as the rest of the app.
+- Deleting a notebook while searching now counts and offers every notebook, not only the ones found.
 - If the app locked while you were choosing where to save, a backup or export was saved empty and reported as successful. It now waits for you to unlock, then saves.
 - New entries were silently discarded when no notebook was selected.
 - The unlock screen now covers whichever screen is open when the app locks.
