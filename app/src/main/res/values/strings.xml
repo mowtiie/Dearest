@@ -103,6 +103,8 @@
     <string name="settings_license_summary">GNU General Public License v3.0</string>
     <string name="settings_source_code">Source Code</string>
     <string name="settings_source_code_summary">View the project on GitHub</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
+    <string name="settings_privacy_policy_summary">What stays on your device and what can leave it</string>
     <string name="settings_support">Support</string>
     <string name="settings_support_summary">If you enjoy using Dearest, you can support its development</string>
     <string name="settings_author">Author</string>

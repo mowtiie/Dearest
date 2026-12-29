@@ -97,7 +97,7 @@ The editor closes only once its text is stored; if saving fails it stays open an
 | Notebooks | dialogs to add, edit, move entries and delete |
 | Tags | search, sort by name or use, dialogs to add, rename and delete |
 | Calendar | entry editor; a Today button |
-| Settings | sheets to set, change or remove the passphrase; import and export; license |
+| Settings | sheets to set, change or remove the passphrase; import and export; license; privacy policy (in the browser) |
 
 The menu also has Lock now while a passphrase is set. The entry editor opens sheets to pick or create the notebook and tags. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, the rail replaces the drawer, Journal and Calendar use two panes and the editor opens beside the list.
 

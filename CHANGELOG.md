@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The order chosen for the journal, notebooks and tags is remembered.
 - A Today button in the calendar.
 - A new entry opens ready for typing.
+- A link to the privacy policy under About in Settings.
 
 ### Changed
 

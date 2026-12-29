@@ -432,6 +432,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 () -> startActivity(new Intent(requireContext(), LicenseActivity.class)));
 
         wireExternalLink("pref_source_code", R.string.url_source_code);
+        wireExternalLink("pref_privacy_policy", R.string.url_privacy_policy);
         wireExternalLink("pref_support", R.string.url_support);
         wireExternalLink("pref_author", R.string.url_author);
     }
