@@ -1,0 +1,9 @@
+- The passphrase is now optional
+- New navigation drawer and Tags page
+- Search, sort and grouped lists
+- Two panes on tablets
+- Autosave and undo for deleted entries
+- Import JSON exports; backups include tags
+- Today button in the calendar; your sort order is remembered
+- Fixes for lost text, deleting notebooks and overwritten backups
+- Stronger privacy and a smaller download

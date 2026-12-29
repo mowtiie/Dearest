@@ -18,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Drafts save by themselves while you write, and when you change the tags or notebook.
 - Two-pane layouts on tablets and other wide screens: the journal list beside the editor, and the calendar beside the day's entries.
 - Backups and exports include tags, and restoring a backup brings them back.
+- The order chosen for the journal, notebooks and tags is remembered.
+- A Today button in the calendar.
+- A new entry opens ready for typing.
 
 ### Changed
 
@@ -32,6 +35,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The calendar loads only the month and day it shows.
 - The journal says when nothing matches your search or filters, instead of looking empty.
 - Content keeps a readable width on large screens.
+- The keyboard's Done button unlocks, and the dialogs for naming a notebook or tag open with the keyboard up.
+- The APK is smaller: it no longer supports 32-bit Intel devices.
+- Updated SQLCipher to 4.22.0.
 - Calendar days are described to screen readers, and small buttons are easier to tap.
 
 ### Fixed
@@ -43,11 +49,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - If the app locked while you were choosing where to save, a backup or export was saved empty and reported as successful. It now waits for you to unlock, then saves.
 - New entries were silently discarded when no notebook was selected.
 - The unlock screen now covers whichever screen is open when the app locks.
+- Deleting a notebook that had entries showed no list of notebooks to move them to.
+- An entry could be lost if saving it failed, or if the notebook or tag you were filtering by had been deleted. The editor now stays open when a save fails.
+- Saving a backup or export over a longer file left part of the old file at its end.
+- A journal that cannot be opened now shows a message instead of crashing.
+- Tapping a reminder returns to the screen you had open, and reminders follow changes to the clock and time zone.
+- A tag can be renamed to change only its capitals.
+- The calendar kept marking the old day as today after midnight.
+- The journal no longer flashes "No entries yet" while loading, and goes to the top after a new entry or a change of order.
+- Screens keep clear of the camera cutout and navigation bar when turned sideways.
 
 ### Security
 
 - Dialogs and the filter sheet are now blocked from screenshots and screen recording too.
 - Changing the device's date no longer shortens the wait after wrong passphrases.
+- Wrong passphrases entered while changing the passphrase count towards the wait.
 - Passphrases, passwords and keys are wiped from memory also when an operation fails.
 - Crash reports leave out error messages, which could quote what you typed.
 - Backup files are checked against size and format limits before they are opened.

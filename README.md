@@ -19,8 +19,8 @@ Dearest is a free, open-source diary for Android with a Material 3 interface. It
 * **App lock, if you want it:** set a passphrase to get auto-lock after a time you choose, a growing delay after wrong attempts, and fingerprint or face unlock. There is no reset and no backdoor, which is what makes the privacy real.
 * **Hidden from view:** the privacy screen covers the app when you switch away and blocks screenshots and screen recording. You can turn it off.
 * **Notebooks and tags:** keep separate diaries, and add tags that cut across them.
-* **Search, filter and sort:** full-text search with notebook and tag filters, sorted by newest, oldest or title. Notebooks and tags can be searched and sorted too.
-* **Calendar:** see the days you wrote on, and open any day's entries.
+* **Search, filter and sort:** full-text search with notebook and tag filters, sorted by newest, oldest or title. Notebooks and tags can be searched and sorted too, and the order you choose is remembered.
+* **Calendar:** see the days you wrote on, open any day's entries, and jump back to today.
 * **Autosave and undo:** drafts save as you type, and a deleted entry can be undone right away.
 * **Daily reminder:** an optional nudge to write, at a time you choose.
 * **Backup and restore:** an encrypted backup protected by a password you choose, or an export to plain text, CSV or JSON. Backups and JSON exports can be imported again.

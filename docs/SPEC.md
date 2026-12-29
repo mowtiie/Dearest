@@ -43,7 +43,7 @@ DearestApp: locking · KeyManager · BiometricGate · BackupManager · DisplayPr
 | `crash` | crash handler and report dialog |
 | `data` | `db` (schema and upgrades), `dao`, `model`, `repository` |
 | `display` | theme and privacy settings, secure windows, the privacy screen |
-| `notification` | daily reminder and its rescheduling after a reboot |
+| `notification` | daily reminder and its rescheduling after a reboot or a change of clock or time zone |
 | `security` | keys, encryption, biometrics, lockout |
 | `ui` | `activities`, `fragments`, `adapters`, `viewmodel`, and shared dialog and inset helpers |
 
@@ -55,8 +55,9 @@ The repository keeps one refresh signal each for entries, notebooks, tags and en
 - **Without a passphrase (the default).** The database key is wrapped with AES-256-GCM by an Android Keystore key that needs no authentication, and the journal opens on its own. This protects the file, not the app: anyone holding the unlocked phone can read the journal. There is nothing to lock, so auto-lock, Lock now and biometrics are off.
 - **Passphrase (optional).** At least 8 characters. PBKDF2-HMAC-SHA256 with 600,000 iterations and a 16-byte salt turns it into a second key, which wraps the database key with AES-256-GCM. Only the salt, the iteration count and the wrapped key are stored. Setting, changing or removing it rewraps the same database key, so entries are not re-encrypted. Removing it needs the current passphrase, and the device copy is checked before the passphrase copy is dropped.
 - **Device key failure.** If the Keystore key cannot open the journal, the app says so and offers to try again or to start over after a confirmation. It never creates a new key over an existing journal.
+- **Database failure.** If the database itself cannot be opened, the app shows the same screen instead of crashing. Nothing is deleted on its own, and with a passphrase starting over is not offered.
 - **Biometrics (optional).** Only with a passphrase. A second copy of the database key is wrapped by an Android Keystore key that requires a strong biometric for every use and is invalidated when the enrolled biometrics change. The passphrase always works.
-- **Lockout.** The first 5 wrong passphrases are free. After that each failure adds 30 seconds to the wait: 30, 60, 90 and so on. The wait uses the elapsed-time clock, so changing the date has no effect, and a reboot restarts it.
+- **Lockout.** The first 5 wrong passphrases are free. After that each failure adds 30 seconds to the wait: 30, 60, 90 and so on. The wait uses the elapsed-time clock, so changing the date has no effect, and a reboot restarts it. Wrong guesses while changing or removing the passphrase count too.
 - **Auto-lock.** After the app leaves the screen: immediately, or after 1 (default), 5 or 15 minutes. Locking closes the database, wipes the key from memory and covers every screen with the unlock screen.
 - **Memory.** Key, passphrase and password arrays are overwritten after use, also when an operation fails.
 - **Screen.** One setting, Privacy screen, on by default: it blocks screenshots and screen recording in every activity, dialog and sheet, and covers the app when it loses focus. Someone who had allowed screenshots in 1.0 starts with it off.
@@ -73,6 +74,8 @@ The repository keeps one refresh signal each for entries, notebooks, tags and en
 Upgrades: 2 added tags; 3 added `notebooks.description`. Foreign keys are enforced. Times are Unix milliseconds.
 
 A new journal starts with one notebook. The last notebook cannot be deleted from the app, and a notebook with entries can only be deleted after moving them. A deleted entry can be restored for 8 seconds; its copy is held in memory only and dropped when the app locks.
+
+The editor closes only once its text is stored; if saving fails it stays open and says so. The order chosen for the journal, notebooks and tags is kept in SharedPreferences.
 
 ## Backup and export
 
@@ -93,7 +96,7 @@ A new journal starts with one notebook. The last notebook cannot be deleted from
 | Journal | entry editor, filter sheet, and a menu to create an entry, notebook or tag |
 | Notebooks | dialogs to add, edit, move entries and delete |
 | Tags | search, sort by name or use, dialogs to add, rename and delete |
-| Calendar | entry editor |
+| Calendar | entry editor; a Today button |
 | Settings | sheets to set, change or remove the passphrase; import and export; license |
 
 The menu also has Lock now while a passphrase is set. The entry editor opens sheets to pick or create the notebook and tags. The unlock screen covers any screen when the app locks. On screens at least 600dp in smallest width and 720dp wide, the rail replaces the drawer, Journal and Calendar use two panes and the editor opens beside the list.
